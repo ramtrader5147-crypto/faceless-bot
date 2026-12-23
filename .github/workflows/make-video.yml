@@ -1,0 +1,187 @@
+name: Make video
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Video [{0}] {1}', inputs.request_id, inputs.prompt) || 'Update watch page' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:     { description: 'Video topic', type: string, default: '' }
+      script:     { description: 'Ready script (optional, e.g. pasted from Grok web)', type: string, default: '' }
+      provider:   { description: 'AI for the script', type: choice, default: auto, options: [auto, gemini, openrouter, groq, xai] }
+      length:     { description: 'Seconds (15-90)', type: string, default: '38' }
+      voice:      { description: 'Voice', type: string, default: am_michael }
+      theme:      { description: 'Colour theme', type: choice, default: auto, options: [auto, pop, noir, sunset] }
+      style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d] }
+      quality:    { description: '3D quality', type: choice, default: standard, options: [draft, standard] }
+      renderer:   { description: '3D renderer', type: choice, default: auto, options: [auto, gpu, cpu] }
+      request_id: { description: 'Set by the web page', type: string, default: manual }
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/make-video.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.faceless-shorts/kokoro
+            ~/.cache/huggingface
+          key: voice-models-v1
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji >/dev/null
+          pip install -q numpy scipy kokoro-onnx faster-whisper
+          echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Write script
+        env:
+          PROMPT: ${{ inputs.prompt }}
+          SCRIPT_TEXT: ${{ inputs.script }}
+          AI_PROVIDER: ${{ inputs.provider }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          LENGTH: ${{ inputs.length }}
+          VOICE: ${{ inputs.voice }}
+          THEME: ${{ inputs.theme }}
+          STYLE: ${{ inputs.style }}
+          QUALITY: ${{ inputs.quality }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: python cloud/run.py script
+      - name: Record voice
+        run: python cloud/run.py voice
+      - name: Time captions
+        run: python cloud/run.py timing
+      - name: Plan visuals and sound
+        run: python cloud/run.py visuals
+      - name: Render 2D video
+        if: inputs.style == '2d'
+        run: python cloud/run.py render
+      - uses: actions/upload-artifact@v7
+        with:
+          name: project
+          path: |
+            cloud_out
+            work
+          retention-days: 3
+
+  gpu:
+    name: 3D on Kaggle GPU
+    needs: prepare
+    if: inputs.style == '3d' && inputs.renderer != 'cpu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    outputs:
+      ok: ${{ steps.kaggle.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v8
+        with: { name: project }
+      - name: Render 3D on Kaggle GPU
+        id: kaggle
+        continue-on-error: ${{ inputs.renderer == 'auto' }}
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          pip install -q 'kaggle>=1.8' numpy
+          python cloud/kaggle_render.py
+      - uses: actions/upload-artifact@v7
+        if: steps.kaggle.outcome == 'success'
+        with: { name: frames-gpu, path: cloud_out/part, retention-days: 1 }
+      - name: GPU not available
+        if: steps.kaggle.outcome == 'failure'
+        run: echo "::warning::Kaggle GPU render failed, using GitHub CPU instead. See the step log above."
+
+  cpu:
+    name: 3D part ${{ matrix.part }}
+    needs: [prepare, gpu]
+    if: ${{ !cancelled() && inputs.style == '3d' && needs.prepare.result == 'success' && (inputs.renderer == 'cpu' || (inputs.renderer == 'auto' && needs.gpu.outputs.ok != 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.11' }
+      - uses: actions/download-artifact@v8
+        with: { name: project }
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 >/dev/null
+          pip install -q bpy==5.0.1 numpy scipy pillow
+      - name: Render frames
+        env:
+          SHARD: ${{ matrix.part }}/12
+        run: python cloud/run.py part
+      - uses: actions/upload-artifact@v7
+        with: { name: 'frames-${{ matrix.part }}', path: cloud_out/part, retention-days: 1 }
+
+  finish:
+    needs: [prepare, gpu, cpu]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (inputs.style == '2d' || needs.gpu.outputs.ok == 'true' || needs.cpu.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy scipy pillow
+      - uses: actions/download-artifact@v8
+        with: { name: project }
+      - uses: actions/download-artifact@v8
+        if: inputs.style == '3d'
+        with: { pattern: frames-*, merge-multiple: true, path: cloud_out/part }
+      - name: Add captions and motion graphics
+        if: inputs.style == '3d'
+        run: python cloud/run.py compose
+      - name: Check and package
+        run: python cloud/run.py package
+      - name: Save video
+        run: bash cloud/publish.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: video, path: cloud_out/video }
+
+  page:
+    needs: finish
+    if: ${{ !cancelled() && (needs.finish.result == 'success' || needs.finish.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    concurrency: { group: pages, cancel-in-progress: false }
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect page and videos
+        run: |
+          mkdir _site && cp -r site/. _site/
+          if git fetch -q --depth 1 origin videos; then git archive FETCH_HEAD videos | tar -x -C _site; fi
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: _site }
+      - name: Deploy watch page
+        id: deploy
+        uses: actions/deploy-pages@v5

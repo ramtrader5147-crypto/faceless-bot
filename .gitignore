@@ -1,0 +1,9 @@
+inbox/
+outbox/
+work/
+logs/
+cloud_out/
+.store/
+state.json
+HELLO.txt
+__pycache__/

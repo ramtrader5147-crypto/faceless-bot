@@ -1,0 +1,16 @@
+# Put one idea per line. Lines starting with # are ignored. Options after | are optional.
+# Save as a .txt file in this inbox folder, then you can switch off the screen and leave.
+What happens if you never sleep
+The history of the bicycle | theme=noir
+Why is the ocean salty | len=45 | voice=af_heart
+
+# Add | style=3d for the Blender 3D look (after running setup_studio):
+Why is the ocean salty | style=3d | theme=noir
+
+# Or give your own script (the bot only voices, directs and renders it):
+=== My own script | theme=pop
+Did you know honey never spoils?
+Archaeologists found 3000 year old honey in Egyptian tombs, and it was still edible.
+It stays fresh because it has almost no water, and bees add a natural preservative.
+So honey is basically a time capsule you can eat.
+===

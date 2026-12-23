@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faceless Studio</title>
+<style>
+:root{--bg:#0f1117;--card:#181b24;--line:#2a2f3d;--tx:#eef0f6;--mu:#9aa1b4;--ac:#ffd43b;--ok:#4ade80;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:20px 16px 60px}
+h1{margin:8px 0 2px;font-size:28px}h2{font-size:17px;margin:0 0 10px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+label{display:block;color:var(--mu);font-size:13px;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0f1117;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+input[type=checkbox]{width:auto}
+textarea{resize:vertical;min-height:80px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{background:var(--ac);color:#14120a;border:0;border-radius:9px;padding:11px 18px;font:600 15px system-ui;cursor:pointer;margin-top:12px}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.mu{color:var(--mu);font-size:13px}a{color:var(--ac)}
+ul{list-style:none;padding:0;margin:8px 0 0}li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.success{color:var(--ok)}.failure{color:var(--bad)}.in_progress{color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.grid video{width:100%;aspect-ratio:9/16;border-radius:10px;background:#000}
+.grid b{display:block;margin:6px 0 2px}
+.grid button{padding:6px 10px;font-size:13px;margin:6px 8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Faceless Studio</h1>
+<div class="mu">Type a topic, press Make video, watch it get built on GitHub.</div>
+
+<details id="setup">
+  <summary>Connection settings (one time)</summary>
+  <label for="repo">Repository (owner/name)</label><input id="repo" placeholder="yourname/faceless-bot">
+  <label for="token">GitHub fine-grained token (this repository only, Actions: Read and write)</label><input id="token" type="password" autocomplete="off">
+  <label><input type="checkbox" id="remember" checked> Remember on this device (untick on a shared computer)</label>
+  <button id="saveBtn" type="button">Save</button>
+  <p class="mu">Create the token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens</a>. AI keys do not go here: add them as repository secrets.</p>
+</details>
+
+<section>
+  <h2>Prompt</h2>
+  <textarea id="prompt" placeholder="Why is the ocean salty?" aria-label="Video topic"></textarea>
+  <div class="row">
+    <div><label for="provider">AI for script</label><select id="provider"><option value="auto">Auto</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="xai">Grok API (xAI)</option></select></div>
+    <div><label for="length">Length (seconds)</label><input id="length" type="number" min="15" max="90" value="38"></div>
+    <div><label for="voice">Voice</label><select id="voice"><option value="am_michael">Michael (US male)</option><option value="am_puck">Puck (lively male)</option><option value="af_heart">Heart (US female)</option><option value="af_bella">Bella (bright female)</option><option value="bm_george">George (UK male)</option><option value="bf_emma">Emma (UK female)</option></select></div>
+    <div><label for="style">Look</label><select id="style"><option value="2d">2D (fast)</option><option value="3d">3D (Blender)</option></select></div>
+    <div><label for="quality">3D quality</label><select id="quality"><option value="draft">Draft (preview)</option><option value="standard" selected>Standard</option></select></div>
+    <div><label for="renderer">3D renderer</label><select id="renderer"><option value="auto">Auto (GPU, else CPU)</option><option value="gpu">Kaggle GPU only</option><option value="cpu">GitHub CPU only</option></select></div>
+    <div><label for="theme">Theme</label><select id="theme"><option value="auto">Auto</option><option>pop</option><option>noir</option><option>sunset</option></select></div>
+  </div>
+  <details>
+    <summary>Use Grok web instead (no API key)</summary>
+    <p class="mu">1. Copy the request. 2. Paste it into Grok and send. 3. Paste Grok's answer below. 4. Press Make video.</p>
+    <button type="button" class="alt" id="copyBtn">Copy request for Grok</button>
+    <a href="https://grok.com" target="_blank" rel="noopener">Open grok.com</a>
+    <label for="script">Script (Grok's answer, or your own sentences)</label><textarea id="script"></textarea>
+  </details>
+  <button id="go" type="button">Make video</button>
+  <div id="msg" class="mu" role="status"></div>
+</section>
+
+<section>
+  <h2>Progress</h2>
+  <div id="runinfo" class="mu">Nothing running.</div>
+  <ul id="steps"></ul>
+</section>
+
+<section>
+  <h2>Videos</h2>
+  <div id="videos" class="grid"></div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = { get(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}},
+  set(k,v,keep){try{localStorage.removeItem(k);sessionStorage.removeItem(k);(keep?localStorage:sessionStorage).setItem(k,v)}catch(e){}} };
+const guess = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1] : '';
+$('repo').value = store.get('fs_repo') || guess;
+$('token').value = store.get('fs_token') || '';
+if (!$('token').value) $('setup').open = true;
+const say = t => $('msg').textContent = t;
+
+$('saveBtn').onclick = () => {
+  const keep = $('remember').checked;
+  store.set('fs_repo', $('repo').value.trim(), keep); store.set('fs_token', $('token').value.trim(), keep);
+  $('setup').open = false; say('Saved.'); latest();
+};
+
+async function api(path, opts={}) {
+  const r = await fetch(`https://api.github.com/repos/${$('repo').value.trim()}${path}`, {...opts, cache:'no-store',
+    headers:{Accept:'application/vnd.github+json', Authorization:'Bearer '+$('token').value.trim()}});
+  if (!r.ok) throw new Error({401:'Token rejected. Check it in Connection settings.',403:'Token lacks permission (needs Actions: Read and write) or rate limit reached.',404:'Repository or workflow not found. Check the name and the token access.'}[r.status] || `GitHub error ${r.status}: ${await r.text()}`);
+  return r.status === 204 ? null : r.json().catch(()=>null);
+}
+
+$('copyBtn').onclick = async () => {
+  const topic = $('prompt').value.trim();
+  if (!topic) return say('Type the topic first.');
+  const secs = +$('length').value || 38, words = Math.round(secs*2.6), n = Math.max(6, Math.min(14, Math.round(words/12)));
+  const text = `You write narration for a faceless YouTube Short. Topic: "${topic}".
+Write ${n} short spoken sentences (about ${words} words in total, ${secs} seconds when read aloud), in English.
+Sentence 1 is a hook. Then concrete, TRUE facts, one idea per sentence, one surprising twist, and a last sentence that loops back to the hook.
+No emojis or stage directions. Write numbers as digits.
+Return ONLY JSON: {"title":"short catchy title","hashtags":["tag1","tag2","tag3"],"sentences":["...","..."]}`;
+  try { await navigator.clipboard.writeText(text); say('Copied. Paste it into Grok.'); }
+  catch(e) { $('script').value = text; say('Copy failed. The request is in the box below: copy it, then replace it with the answer.'); }
+};
+
+let timer = null;
+$('go').onclick = async () => {
+  const prompt = $('prompt').value.trim(), script = $('script').value.trim();
+  if (!$('token').value.trim() || !$('repo').value.trim()) { $('setup').open = true; return say('Fill in the connection settings first.'); }
+  if (!prompt && !script) return say('Type a topic first.');
+  const id = Date.now().toString(36);
+  $('go').disabled = true; say('Starting...');
+  try {
+    await api('/actions/workflows/make-video.yml/dispatches', {method:'POST', body: JSON.stringify({ref:'main', inputs:{
+      prompt: prompt.slice(0,300), script, provider:$('provider').value, length:String($('length').value||38),
+      voice:$('voice').value, theme:$('theme').value, style:$('style').value, quality:$('quality').value, renderer:$('renderer').value, request_id:id }})});
+    say('Sent. Waiting for GitHub to start the run...');
+    $('steps').replaceChildren(); $('runinfo').textContent = 'Queued...';
+    find(id, 0);
+  } catch(e) { say(e.message); $('go').disabled = false; }
+};
+
+async function find(id, tries) {
+  clearTimeout(timer);
+  try {
+    const d = await api('/actions/workflows/make-video.yml/runs?event=workflow_dispatch&per_page=20');
+    const run = d.workflow_runs.find(r => r.display_title.includes(`[${id}]`));
+    if (run) return watch(run.id);
+    if (tries > 30) throw new Error('The run did not appear. Check the Actions tab on GitHub.');
+    timer = setTimeout(() => find(id, tries+1), 4000);
+  } catch(e) { say(e.message); $('go').disabled = false; }
+}
+
+async function watch(runId) {
+  clearTimeout(timer);
+  try {
+    const [run, jobs] = await Promise.all([api(`/actions/runs/${runId}`), api(`/actions/runs/${runId}/jobs?per_page=50`)]);
+    const link = document.createElement('a'); link.href = run.html_url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'open log';
+    $('runinfo').replaceChildren(`${run.display_title.replace(/\[\w+\] /,'')}: ${run.conclusion || run.status}. `, link);
+    // the 12 CPU render jobs are shown as one line
+    const parts = jobs.jobs.filter(j => /^3D part/.test(j.name));
+    const all = jobs.jobs.filter(j => !/^3D part/.test(j.name)).flatMap(j => j.steps || []);
+    if (parts.length) {
+      const done = parts.filter(j => j.status === 'completed').length, bad = parts.some(j => j.conclusion === 'failure');
+      const at = all.findIndex(s => s.name === 'Add captions and motion graphics');
+      all.splice(at < 0 ? all.length : at, 0, {name:`3D render on CPU: ${done}/${parts.length} parts`,
+        status: done === parts.length ? 'completed' : 'in_progress', conclusion: bad ? 'failure' : done === parts.length ? 'success' : null});
+    }
+    const rows = all.filter(s => !/^(Set up job|Complete job|Post |Run actions\/)/.test(s.name)).map(s => {
+      const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      const state = s.status === 'completed' ? s.conclusion : s.status;
+      a.textContent = s.name; b.textContent = {success:'done',failure:'failed',in_progress:'working...',queued:'waiting',pending:'waiting',skipped:'skipped'}[state] || state;
+      b.className = state; li.append(a,b); return li;
+    });
+    $('steps').replaceChildren(...rows);
+    if (run.status !== 'completed') { $('go').disabled = true; say('Building. A video usually takes several minutes.'); timer = setTimeout(() => watch(runId), 8000); return; }
+    $('go').disabled = false;
+    say(run.conclusion === 'success' ? 'Done. Your video is below.' : 'The run did not finish. Open the log to see why.');
+    loadVideos(); setTimeout(loadVideos, 20000);
+  } catch(e) { say(e.message); timer = setTimeout(() => watch(runId), 30000); }
+}
+
+async function latest() {
+  if (!$('token').value || !$('repo').value) return;
+  try {
+    const d = await api('/actions/workflows/make-video.yml/runs?event=workflow_dispatch&per_page=1');
+    if (d.workflow_runs[0]) watch(d.workflow_runs[0].id);
+  } catch(e) { say(e.message); }
+}
+
+async function loadVideos() {
+  let list = [];
+  try { const r = await fetch('videos/index.json?t='+Date.now(), {cache:'no-store'}); if (r.ok) list = await r.json(); } catch(e) {}
+  if (!list.length) { $('videos').textContent = 'No videos yet.'; return; }
+  if ($('videos').dataset.key === list.map(v=>v.id).join()) return;
+  $('videos').dataset.key = list.map(v=>v.id).join();
+  $('videos').replaceChildren(...list.map(v => {
+    const box = document.createElement('div'), vid = document.createElement('video'), t = document.createElement('b'),
+      m = document.createElement('div'), dl = document.createElement('a'), cp = document.createElement('button');
+    const base = 'videos/' + encodeURIComponent(v.id) + '/';
+    vid.controls = true; vid.preload = 'none'; vid.playsInline = true; vid.poster = base+'cover.jpg'; vid.src = base+'video.mp4';
+    t.textContent = v.title; m.className = 'mu'; m.textContent = `${v.seconds}s, script by ${v.by}`;
+    cp.type = 'button'; cp.className = 'alt'; cp.textContent = 'Copy post text';
+    cp.onclick = () => navigator.clipboard.writeText(v.post).then(()=>cp.textContent='Copied');
+    dl.href = base+'video.mp4'; dl.download = v.id+'.mp4'; dl.textContent = 'Download';
+    box.append(vid,t,m,cp,dl); return box;
+  }));
+}
+loadVideos(); latest();
+</script>
+</body>
+</html>

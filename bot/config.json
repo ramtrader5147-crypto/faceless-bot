@@ -1,0 +1,20 @@
+{
+  "seconds": 38,
+  "voice": "am_michael",
+  "theme": "auto",
+  "speed": 1.0,
+  "workers": 1,
+  "chrome": "",
+  "ntfy_topic": "",
+  "llm": {
+    "base_url": "",
+    "api_key": "",
+    "model": ""
+  },
+  "style": "2d",
+  "quality": "standard",
+  "engine": "cycles",
+  "fps": 30,
+  "src_every": 1,
+  "props": true
+}

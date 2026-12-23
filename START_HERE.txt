@@ -1,0 +1,39 @@
+FACELESS BOT  -  leave prompts, go offline, come back to finished videos
+=======================================================================
+
+HOW YOU USE IT (daily)
+  1. Double-click  start_bot.bat   (Mac/Linux: ./start_bot.sh). Leave the window open (or use autostart, below).
+  2. Put a .txt file in the  inbox  folder. One idea per line. See EXAMPLE_prompts.txt.
+     (Or run:  python bot/bot.py add "your topic" "another topic")
+  3. Go away. The bot writes the script, voices it, draws it, renders it, checks it.
+  4. Come back, double-click  hi.bat  -> it says hi, lists what is ready and opens the  outbox  folder.
+     Each video folder has: video.mp4, cover.jpg, post.txt (title/description/hashtags), script.json.
+
+FIRST-TIME SETUP (once, ~15 min, needs internet)
+  Windows: install Node 22+, Git for Windows (gives bash), Python 3.10+, ffmpeg, Google Chrome. (winget install OpenJS.NodeJS Git.Git Python.Python.3.12 Gyan.FFmpeg Google.Chrome)
+           then double-click  setup.bat
+  Mac:     brew install node ffmpeg python; install Chrome; then ./setup.sh
+  Linux:   apt install nodejs ffmpeg python3-venv chromium; then ./setup.sh
+  setup downloads the free voice (Kokoro) once (~350 MB) and tests a render.
+
+NO TOKENS, NO PAID API. Where does the script come from?
+  1. Your own script block (=== ... ===)          -> always works.
+  2. A free LLM, if you have one:                  -> best quality
+       - Ollama on this PC (free):  install ollama, run  ollama pull llama3.2  - the bot finds it by itself.
+       - or a free-tier key (Groq / Gemini): put base_url, api_key, model in bot/config.json  ("llm" section).
+  3. Otherwise Wikipedia facts about your topic    -> works for "what is / history of / facts about" topics.
+
+3D STUDIO LOOK (optional, needs a PC with a decent GPU for sensible speed)
+  1. Run setup_studio.bat (Mac/Linux: ./setup_studio.sh) once. It installs Blender as a Python module (~400 MB) and downloads the CC0 robot + props from GitHub.
+  2. Add  | style=3d  after a prompt line, or set "style": "3d" in bot/config.json to make every video 3D.
+  3. bot/config.json:  "quality": "draft" | "standard" | "studio",  "src_every": 2 (renders half the frames, about 2x faster),  "engine": "cycles".
+  If the studio is not installed the bot makes that video in 2D instead of failing. Details: STUDIO3D.md. GitHub sources: GITHUB_REFERENCES.md.
+  A 3D video takes far longer than a 2D one (see Speed in STUDIO3D.md). Asset credits are added to each post.txt.
+
+STAYS RUNNING
+  - Survives reboot: run autostart_windows.bat once (adds a Startup entry). Unfinished jobs restart by themselves.
+  - Keeps the PC awake while it works (Windows/Mac). A failed video is retried once in a safer look, then reported.
+  - Optional phone ping when done: put a private topic name in config.json "ntfy_topic", install the free ntfy app, subscribe to it.
+
+SPEED  (2D style, normal laptop): ~2-3 min per 40 s video. 3D: minutes per frame on CPU, seconds per frame on a GPU (hours per video at worst). config.json "workers": 2 renders two videos at once on a strong PC.
+LOGS   logs/<job>.log ; failures are listed in HELLO.txt.
