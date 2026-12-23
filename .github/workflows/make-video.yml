@@ -1,3 +1,7 @@
+permissions:
+  actions: write
+  contents: read # Keep this if your workflow checks out code
+
 name: Make video
 run-name: ${{ github.event_name == 'workflow_dispatch' && format('Video [{0}] {1}', inputs.request_id, inputs.prompt) || 'Update watch page' }}
 
