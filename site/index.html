@@ -91,6 +91,11 @@ li:last-child{border:0}
         <h2>Language and voice</h2>
         <div class="opts" id="g-language"></div>
         <label for="voice">Voice</label><select id="voice"></select>
+        <div id="clonebox">
+          <span class="lb">Emotion</span><div class="opts" id="g-emotion"></div>
+          <label for="speed">Speed: <b id="speedv">1.00</b>×</label><input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1">
+          <p class="mu">Needs a <b>private</b> Kaggle dataset named <b>my-voice</b> with neutral.m4a and neutral.txt (your exact words). Add happy, excited and serious pairs for those emotions. Telugu also needs a Hugging Face token. Cloning runs on CPU and is slow. Only clone your own voice.</p>
+        </div>
         <label for="length">Length: <b id="lenv">1:40</b> (minutes)</label><input type="range" id="length" min="15" max="300" step="5" value="100">
         <p class="mu">Long videos take much longer to render, especially in 3D.</p>
       </div>
@@ -100,6 +105,7 @@ li:last-child{border:0}
         <span class="lb">Colour style</span>
         <div class="opts" id="g-theme"></div>
         <div id="only3d">
+          <span class="lb">3D style</span><div class="opts" id="g-look3d"></div>
           <span class="lb">3D quality</span><div class="opts" id="g-quality"></div>
           <span class="lb">3D renderer</span><div class="opts" id="g-renderer"></div>
         </div>
@@ -174,11 +180,13 @@ const GROUPS = {
   language: [['english','English','Natural AI voices'],['telugu','తెలుగు','Telugu voice and captions']],
   style: [['2d','2D Motion','Fast, a few minutes'],['3d','3D Blender','Cinematic, slower']],
   theme: [['auto','Auto','Surprise me',sw('conic-gradient(from 90deg,#FFC21A,#35D0EC,#B76CFF,#FF8A5B,#FFC21A)')],['pop','Pop','Bright and light',sw('linear-gradient(135deg,#F1E8D2 55%,#FFC21A 55% 80%,#2F6FE0 80%)')],['noir','Noir','Deep blue',sw('linear-gradient(135deg,#12356B 55%,#35D0EC 55% 80%,#FFC21A 80%)')],['sunset','Sunset','Purple glow',sw('linear-gradient(135deg,#4A2478 55%,#FF8A5B 55% 80%,#FFD43B 80%)')]],
-  quality: [['draft','Draft','Quick preview'],['standard','Standard','Full quality']],
+  look3d: [['studio','Studio','Glossy, classic'],['clay','Clay','Soft and matte'],['cartoon','Cartoon','Ink outlines'],['neon','Neon','Glow in the dark'],['glass','Glass','See-through'],['lowpoly','Low-poly','Flat facets'],['paper','Paper','Soft paper craft'],['chalkboard','Chalkboard','Green board']],
+  emotion: [['neutral','Neutral','Calm'],['happy','Happy','Warm'],['excited','Excited','Energetic'],['serious','Serious','Steady']],
+  quality: [['draft','Draft','Quick preview'],['fast','Fast GPU','720p, much quicker'],['standard','Standard','Full quality']],
   renderer: [['auto','Auto','GPU, else CPU'],['gpu','Kaggle GPU','Free, may queue'],['cpu','GitHub CPU','Always available']],
   provider: [['auto','Auto','First that works'],['gemini','Gemini','Google AI'],['openrouter','OpenRouter','Many free models'],['groq','Groq','Very fast'],['xai','Grok API','xAI, paid']],
 };
-const DEFAULT = {language:'english',style:'2d',theme:'auto',quality:'standard',renderer:'auto',provider:'auto'};
+const DEFAULT = {look3d:'studio',emotion:'neutral',language:'english',style:'2d',theme:'auto',quality:'standard',renderer:'auto',provider:'auto'};
 let prefs = {}; try { prefs = JSON.parse(local.get('fs_prefs') || '{}'); } catch(e) {}
 for (const [g, list] of Object.entries(GROUPS)) {
   const want = list.some(o => o[0] === prefs[g]) ? prefs[g] : DEFAULT[g];
@@ -191,8 +199,8 @@ for (const [g, list] of Object.entries(GROUPS)) {
   }
 }
 const val = g => document.querySelector(`input[name="${g}"]:checked`).value;
-const VOICES = { english:[['am_michael','Michael · US male'],['am_puck','Puck · lively male'],['am_onyx','Onyx · deep male'],['af_heart','Heart · US female'],['af_bella','Bella · bright female'],['bm_george','George · UK male'],['bf_emma','Emma · UK female']],
-  telugu:[['te-IN-MohanNeural','Mohan · మోహన్ (male)'],['te-IN-ShrutiNeural','Shruti · శ్రుతి (female)']] };
+const VOICES = { english:[['am_michael','Michael · US male'],['am_puck','Puck · lively male'],['am_onyx','Onyx · deep male'],['af_heart','Heart · US female'],['af_bella','Bella · bright female'],['bm_george','George · UK male'],['bf_emma','Emma · UK female'],['clone','My voice (cloned)']],
+  telugu:[['te-IN-MohanNeural','Mohan · మోహన్ (male)'],['te-IN-ShrutiNeural','Shruti · శ్రుతి (female)'],['clone','My voice (cloned) · నా గొంతు']] };
 const MODELS = { gemini:['gemini-flash-latest'], openrouter:['openrouter/free'], groq:[], xai:[], auto:[] };
 function refresh(changed) {
   const lang = val('language');
@@ -201,6 +209,8 @@ function refresh(changed) {
     if (VOICES[lang].some(v => v[0] === prefs.voice)) $('voice').value = prefs.voice;
   }
   $('only3d').hidden = val('style') !== '3d';
+  $('clonebox').hidden = $('voice').value !== 'clone';
+  $('speedv').textContent = (+$('speed').value).toFixed(2);
   $('modelbox').hidden = val('provider') === 'auto';
   if (changed === 'provider') $('model').value = '';
   $('models').replaceChildren(...MODELS[val('provider')].map(m => new Option(m, m)));
@@ -208,11 +218,12 @@ function refresh(changed) {
 }
 function showLen() { const s = +$('length').value; $('lenv').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
 function savePrefs() {
-  prefs = {voice:$('voice').value, seconds:$('length').value, model:$('model').value};
+  prefs = {speed:$('speed').value, voice:$('voice').value, seconds:$('length').value, model:$('model').value};
   Object.keys(GROUPS).forEach(g => prefs[g] = val(g));
   local.set('fs_prefs', JSON.stringify(prefs));
 }
 if (prefs.seconds) $('length').value = prefs.seconds;
+if (prefs.speed) $('speed').value = prefs.speed;
 if (prefs.model) $('model').value = prefs.model;
 refresh();
 $('tab-create').addEventListener('change', e => { refresh(e.target.name || e.target.id); savePrefs(); });
@@ -264,7 +275,7 @@ $('saveBtn').onclick = () => {
 };
 
 // ---------- keys ----------
-const KEYS = [['GEMINI_API_KEY','Gemini','https://aistudio.google.com/apikey'],['OPENROUTER_API_KEY','OpenRouter','https://openrouter.ai/keys'],['GROQ_API_KEY','Groq','https://console.groq.com/keys'],['XAI_API_KEY','Grok API (xAI)','https://console.x.ai'],['KAGGLE_API_TOKEN','Kaggle GPU token','https://www.kaggle.com/settings'],['KAGGLE_USERNAME','Kaggle username','https://www.kaggle.com/settings']];
+const KEYS = [['GEMINI_API_KEY','Gemini','https://aistudio.google.com/apikey'],['OPENROUTER_API_KEY','OpenRouter','https://openrouter.ai/keys'],['GROQ_API_KEY','Groq','https://console.groq.com/keys'],['XAI_API_KEY','Grok API (xAI)','https://console.x.ai'],['KAGGLE_API_TOKEN','Kaggle GPU token','https://www.kaggle.com/settings'],['KAGGLE_USERNAME','Kaggle username','https://www.kaggle.com/settings'],['HF_TOKEN','Hugging Face (Telugu voice clone)','https://huggingface.co/settings/tokens']];
 function renderKeys(names) {
   $('keys').replaceChildren(...KEYS.map(([name, label, url]) => {
     const input = el('input', {type:'password', placeholder:'Paste new value', autocomplete:'off'}); input.setAttribute('aria-label', label);
@@ -311,7 +322,7 @@ $('go').onclick = async () => {
   try {
     await api('/actions/workflows/make-video.yml/dispatches', {method:'POST', body: JSON.stringify({ref:'main', inputs:{
       prompt, script, request_id:id, length:$('length').value, voice:$('voice').value, language:val('language'), style:val('style'), theme:val('theme'),
-      quality:val('quality'), renderer:val('renderer'), provider:val('provider'), model: val('provider') === 'auto' ? '' : $('model').value.trim() }})});
+      quality:val('quality'), look3d:val('look3d'), emotion:val('emotion'), speed:$('speed').value, renderer:val('renderer'), provider:val('provider'), model: val('provider') === 'auto' ? '' : $('model').value.trim() }})});
     tab('progress'); stop(); $('steps').replaceChildren(); $('meter').style.width = '3%'; $('runinfo').textContent = 'Sent to GitHub. Waiting for it to start…';
     find(id, 0);
   } catch(e) { say(e.message); $('go').disabled = false; }

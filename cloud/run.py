@@ -7,6 +7,7 @@ import glob, json, math, os, re, shutil, subprocess, sys, datetime, urllib.reque
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'bot'))
 import bot, scriptgen, telugu
+import clone
 
 OUT = os.path.join(ROOT, 'cloud_out')
 STATE = os.path.join(OUT, 'job.json')
@@ -81,6 +82,9 @@ def stage_script():
     opts = {'len': str(seconds)}
     if env('VOICE'): opts['voice'] = env('VOICE')
     if env('THEME', 'auto') != 'auto': opts['theme'] = env('THEME')
+    look = env('LOOK3D', 'studio'); cloned = opts.get('voice') == 'clone'
+    if cloned: del opts['voice']
+    if env('STYLE') == '3d' and look in ('neon', 'chalkboard') and opts.get('theme') not in ('noir', 'sunset'): opts['theme'] = 'noir'
     job = dict(id='cloud', prompt=topic or 'My script', opts=opts)
     te = env('LANGUAGE_CHOICE') == 'telugu'
     info = None
@@ -102,21 +106,24 @@ def stage_script():
     else:
         voice = voice if not voice.startswith('te-') else 'am_michael'
         script = bot.director.direct(info['title'], info['sentences'], voice=voice, theme=opts.get('theme'), sources=info['sources'])
+    script['look3d'] = look
     os.makedirs(bot.WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'build.log'), 'a', encoding='utf-8') as log:
         proj = bot.build_project(job, script, log)
-    save(dict(job=job, info=info, script=script, proj=proj, style=env('STYLE', '2d'), quality=env('QUALITY', 'standard')))
+    save(dict(job=job, info=info, script=script, proj=proj, style=env('STYLE', '2d'), quality=env('QUALITY', 'standard'),
+              clone=dict(emotion=env('EMOTION', 'neutral'), speed=float(env('SPEED', '1'))) if cloned else None))
     print('\nTITLE: %s  (script by %s)' % (info['title'], info['how']))
     for s in info['sentences']: print('  ' + s)
 
 def is_te(st): return st['script'].get('language') == 'te'
 def stage_voice():
     st = load()
-    if is_te(st): telugu.voice(st['proj'])
+    if st.get('clone'): clone.voice(st['proj'], 'te' if is_te(st) else 'en', **st['clone'])
+    elif is_te(st): telugu.voice(st['proj'])
     else: step(st, sys.executable, skill('voice.py'), '.')
 def stage_timing():
     st = load()
-    if is_te(st): print('Word times came with the Telugu voice.')
+    if is_te(st): print('Word times were made together with the voice.')
     else: step(st, sys.executable, skill('words.py'), '.')
 
 def stage_visuals():
@@ -140,7 +147,7 @@ def stage_render():
 
 # ───────────── 3D ─────────────
 EVERY = 2   # render every 2nd frame, compose.py blends the rest
-CPU_PRESET = {'draft': ['--quality', 'draft'], 'standard': ['--quality', 'standard', '--size', '720x1280']}
+CPU_PRESET = {'draft': ['--quality', 'draft'], 'fast': ['--quality', 'fast'], 'standard': ['--quality', 'standard', '--size', '720x1280']}
 PART = os.path.join(OUT, 'part')
 
 def stage_part():

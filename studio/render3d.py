@@ -6,9 +6,9 @@ Resumable: frames already on disk are skipped. Exit code 3 = time budget reached
 import os, sys, json, math, time, argparse, re
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
-import kit3d as K, scenes3d as S, assets
+import kit3d as K, scenes3d as S, assets, styles
 
-QUAL = dict(draft=dict(res=(540, 960), spp=6, denoise=True), standard=dict(res=(1080, 1920), spp=40, denoise=True), studio=dict(res=(1080, 1920), spp=160, denoise=True))
+QUAL = dict(draft=dict(res=(540, 960), spp=6, denoise=True), fast=dict(res=(720, 1280), spp=16, denoise=True), standard=dict(res=(1080, 1920), spp=40, denoise=True), studio=dict(res=(1080, 1920), spp=160, denoise=True))
 norm = lambda w: re.sub(r"[^a-z0-9']+", '', str(w).lower())
 
 def pick_gpu(sc):
@@ -34,7 +34,9 @@ def setup_render(sc, quality, engine, size):
         except Exception: pass
         return 'eevee'
     sc.render.engine = 'CYCLES'; dev = pick_gpu(sc); cy = sc.cycles
-    cy.samples = q['spp']; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03; cy.use_denoising = q['denoise']
+    cy.samples = q['spp']; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.08 if quality == 'fast' else 0.03;
+    sc.render.use_persistent_data = True      # keep the scene loaded between frames
+    cy.use_denoising = q['denoise']
     try: cy.denoiser = 'OPENIMAGEDENOISE'
     except Exception: pass
     cy.max_bounces = 6; cy.diffuse_bounces = 3; cy.glossy_bounces = 4; cy.transmission_bounces = 6; cy.transparent_max_bounces = 6; cy.caustics_reflective = False; cy.caustics_refractive = False
@@ -81,7 +83,12 @@ def main():
     if a.require_gpu and info.endswith('/CPU'): sys.exit('no usable GPU')
     fnt = os.path.join(proj, 'fonts', 'Inter-Black.otf')
     if os.path.exists(fnt): K.FONT = bpy.data.fonts.load(fnt); K.FONT.use_fake_user = True
-    theme = script.get('theme', 'pop'); st = S.Studio(theme); th = S.THEMES.get(theme, S.THEMES['pop'])
+    theme = script.get('theme', 'pop'); look = script.get('look3d', 'studio')
+    if look in styles.BACKDROP: S.THEMES[theme] = dict(S.THEMES.get(theme, S.THEMES['noir']), **styles.BACKDROP[look])
+    st = S.Studio(theme); th = S.THEMES.get(theme, S.THEMES['pop'])
+    if look in styles.LIGHTS:
+        for name in st.lights: st.light_scale(name, styles.LIGHTS[look])
+        if look == 'neon': sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.35
     if not th['dark']: sc.view_settings.exposure = -1.5   # the light backdrop clips to white without this
     json.dump([dict(at=s['at'], end=s['end'], t=s['vis']['t'], k=s['k']) for s in shots], open(os.path.join(proj, 'data', 'shots3d.json'), 'w'))
     want = [int(float(x) * fps) for x in a.times.split(',') if x] if a.times else [f for f in range(int(a.t0 * fps), min(total, int(a.t1 * fps))) if f % a.every == 0]
@@ -101,6 +108,7 @@ def main():
             except Exception as e:
                 print('  scene %s failed (%s) -> quote' % (s['vis']['t'], e), flush=True); K.end_shot(); K.begin_shot()
                 upd, cfg = S.scene_quote(dict(t='quote', text=s['vis'].get('label') or s['vis'].get('text') or ' '), X)
+            styles.apply(K.STAGE.objects, look)
             modes = CAM_BY_TYPE.get(s['vis']['t'], ['push']); mode = modes[s['k'] % len(modes)]; cur = s
             bg = (s['vis']['t'] == 'warn' and '#4A0F18') or None
         lt = t - s['at']; d = s['end'] - s['at']; upd(lt, d, t)

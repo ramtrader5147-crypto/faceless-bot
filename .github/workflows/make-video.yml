@@ -11,10 +11,13 @@ on:
       voice:      { description: 'Voice', type: string, default: am_michael }
       theme:      { description: 'Colour theme', type: choice, default: auto, options: [auto, pop, noir, sunset] }
       style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d] }
-      quality:    { description: '3D quality', type: choice, default: standard, options: [draft, standard] }
+      quality:    { description: '3D quality', type: choice, default: standard, options: [draft, fast, standard] }
       renderer:   { description: '3D renderer', type: choice, default: auto, options: [auto, gpu, cpu] }
       language:   { description: 'Language', type: choice, default: english, options: [english, telugu] }
       model:      { description: 'AI model (optional, needs a specific provider)', type: string, default: '' }
+      look3d:     { description: '3D style', type: choice, default: studio, options: [studio, clay, cartoon, neon, glass, lowpoly, paper, chalkboard] }
+      emotion:    { description: 'Emotion for My voice', type: choice, default: neutral, options: [neutral, happy, excited, serious] }
+      speed:      { description: 'Speed for My voice (0.7-1.4)', type: string, default: '1' }
       request_id: { description: 'Set by the web page', type: string, default: manual }
   push:
     branches: [main]
@@ -27,7 +30,7 @@ jobs:
   prepare:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -57,12 +60,19 @@ jobs:
           STYLE: ${{ inputs.style }}
           LANGUAGE_CHOICE: ${{ inputs.language }}
           QUALITY: ${{ inputs.quality }}
+          LOOK3D: ${{ inputs.look3d }}
+          EMOTION: ${{ inputs.emotion }}
+          SPEED: ${{ inputs.speed }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
         run: python cloud/run.py script
       - name: Record voice
+        env:     # only used by "My voice"
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME || 'sriram547' }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python cloud/run.py voice
       - name: Time captions
         run: python cloud/run.py timing
@@ -124,6 +134,8 @@ jobs:
         with: { python-version: '3.11' }
       - uses: actions/download-artifact@v8
         with: { name: project }
+      - uses: actions/cache@v6
+        with: { path: ~/.faceless-shorts/assets, key: assets-v2 }
       - name: Install Blender
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 >/dev/null

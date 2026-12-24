@@ -86,4 +86,4 @@ def voice(proj, speak=say):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(bytes(audio))
     json.dump(dict(duration=round(len(audio) / 48000, 3), voice=S['voice'], lines=lines), open(os.path.join(data, 'lines.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     json.dump(words, open(os.path.join(data, 'words.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    print('Telugu narration: %.1fs, %d words, voice %s' % (len(audio) / 48000, len(words), S['voice']))
+    print('Narration: %.1fs, %d words, voice %s' % (len(audio) / 48000, len(words), S['voice']))

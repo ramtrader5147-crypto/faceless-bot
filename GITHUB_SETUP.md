@@ -52,3 +52,15 @@ To switch on the Kaggle GPU:
 The free quota is limited (about 30 GPU hours a week is advertised, users report less at busy times).
 With renderer **Auto**, any Kaggle problem falls back to CPU. Kaggle is meant for data science and machine
 learning, so read its terms before using it for regular video rendering.
+
+## My voice (cloning your own voice)
+1. Record 8-12 second clips in a quiet room: `neutral` (needed), and optionally `happy`, `excited`, `serious`.
+2. For each clip, write its exact words in a text file with the same name (`neutral.txt`).
+3. On kaggle.com choose **Datasets > New Dataset**, name it `my-voice`, upload the files, keep it **Private**.
+4. Telugu only: make a Hugging Face account, accept the terms at huggingface.co/ai4bharat/IndicF5, create a read token and save it as the `HF_TOKEN` secret.
+5. On the page choose **Voice > My voice**.
+
+Never upload voice samples to this repository (it is public). Only clone your own voice.
+
+## 3D styles and speed
+Styles: studio, clay, cartoon, neon, glass, low-poly, paper, chalkboard. **Fast GPU** quality renders 720p and upscales.

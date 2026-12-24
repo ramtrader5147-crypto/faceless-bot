@@ -15,6 +15,8 @@ PROPS = [
     ('Avocado', r'avocado|guacamole|healthy food|fruit'), ('WaterBottle', r'water bottle|bottle|hydrat\w*'), ('AntiqueCamera', r'camera|photograph\w*|photo\b|film\b'),
     ('BoomBox', r'music|radio|boombox|songs?|audio'), ('DamagedHelmet', r'helmet|astronaut|sci-fi|armor'), ('Lantern', r'lantern|candle|oil lamp'),
     ('ToyCar', r'\btoy\b|toy car|racing'), ('Duck', r'duck|rubber duck'), ('SheenChair', r'chair|furniture|office|sitting'), ('SunglassesKhronos', r'sunglasses|glasses'),
+    ('ChronographWatch', r'watch|stopwatch|wrist'), ('GlassVaseFlowers', r'flowers?|vase|bouquet'), ('DiffuseTransmissionPlant', r'plants?\b|gardening|houseplant'),
+    ('CesiumMilkTruck', r'truck|delivery|lorry'), ('CommercialRefrigerator', r'fridge|refrigerator|frozen'), ('IridescenceLamp', r'lamp|lighting'), ('Corset', r'fashion|clothing|corset'),
     ('MaterialsVariantsShoe', r'sneakers?|shoes?|running shoes'), ('Fox', r'\bfox\b'), ('BarramundiFish', r'\bfish\b|fishing|barramundi'), ('GlamVelvetSofa', r'sofa|couch|living room'),
 ]
 OK_LIC = re.compile(r'CC0|Creative Commons Zero|Creative Commons Attribution 4|Creative Commons Attribution 3|Creative Commons Attribution 2|CC[- ]BY[- ]\d|public domain|apache|MIT licen|unlicense', re.I)
