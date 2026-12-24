@@ -1,0 +1,40 @@
+name: Test voice clone
+on: { push: { branches: [test-voice-clone] } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - name: Make a synthetic reference clip
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q edge-tts
+          mkdir ref && echo "The quick brown fox jumps over the lazy dog near the quiet river bank this morning." > ref/neutral.txt
+          edge-tts --voice en-US-GuyNeural -f ref/neutral.txt --write-media ref/neutral.mp3
+      - name: Clone English
+        run: |
+          VOICE_DIR=$PWD/ref PYTHONPATH=cloud python -c "
+          import clone, time, wave
+          t=time.time(); out=clone.generate('en', ['Stars are very far away from us.', 'Their light takes years to arrive.'], 'excited')
+          for k,v in out.items():
+              import subprocess; print(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',v],capture_output=True,text=True).stdout.strip(), 's', k)
+          print('CLONE OK in %.0fs' % (time.time()-t))
+          "
+  telugu-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - name: Install the Telugu cloning model code
+        run: |
+          PYTHONPATH=cloud python -c "
+          import clone, subprocess
+          py=clone.environment('te')
+          subprocess.run([py,'-c','import torch, transformers, soundfile, f5_tts; from transformers import AutoModel; print(\"INSTALL OK\")'],check=True)
+          "
