@@ -13,9 +13,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const sky = document.createElement('canvas'); sky.width = 4; sky.height = 512;
-{ const c = sky.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#5FAEE3'); gr.addColorStop(0.55, '#CBE8F6'); gr.addColorStop(1, '#F6E7CF'); c.fillStyle = gr; c.fillRect(0, 0, 4, 512); }
 scene.background = new THREE.CanvasTexture(sky); scene.background.colorSpace = THREE.SRGBColorSpace;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a6a, 1.5));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a9a6a, 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.0); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 }); scene.add(sun, sun.target);
 const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 400);
@@ -23,6 +22,15 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 300), new THREE.MeshL
 ground.rotation.x = -Math.PI / 2; ground.position.set(120, -0.02, 0); ground.receiveShadow = true; scene.add(ground);
 
 let S, stations = [];
+// five looks: sky gradient, ground, light, accent and dark card colour
+const STYLES = {
+  village:   { sky: ['#5FAEE3', '#CBE8F6', '#F6E7CF'], ground: 0x8CC65A, sun: 2.0, hemi: 1.5, acc: '#FFD43B', dark: '#172033' },
+  neon:      { sky: ['#07071F', '#1D1052', '#48206E'], ground: 0x14143A, sun: 1.0, hemi: 0.95, acc: '#00E5FF', dark: '#190B3A' },
+  studio:    { sky: ['#F7F8FC', '#E8ECF7', '#D6DDF0'], ground: 0xDFE4F0, sun: 1.6, hemi: 1.7, acc: '#FF8A5B', dark: '#22263A' },
+  desert:    { sky: ['#4A2C7A', '#F0795A', '#FFD08A'], ground: 0xE3B070, sun: 2.1, hemi: 1.1, acc: '#FFE27A', dark: '#43203B' },
+  classroom: { sky: ['#F3E9D2', '#EADCBB', '#DCC99F'], ground: 0xB98F62, sun: 1.7, hemi: 1.4, acc: '#FFE27A', dark: '#1F3F30' },
+};
+let LOOKS_ = STYLES.village;
 const card = (x, y, w, h, fill, r = 34) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 const text = (s, x, y, size, fill = '#fff', align = 'center', max = 960) => { g.font = `900 ${size}px Inter, "Noto Sans Telugu", sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = fill; g.fillText(s, x, y, max); };
 
@@ -31,11 +39,11 @@ function drawCard(c, p, lt) {
   g.save(); g.translate(540, 430); g.scale(a, a); g.translate(-540, -430); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
   const dark = c.type === 'stat' || c.type === 'title', rows = c.rows || c.steps || [];
   const h = c.type === 'list' ? 130 + rows.length * 92 : c.type === 'flow' ? 330 : 370, top = 230;
-  card(80, top, 920, h, dark ? '#172033' : '#FFFDF7'); g.shadowColor = 'transparent';
+  card(80, top, 920, h, dark ? LOOKS_.dark : '#FFFDF7'); g.shadowColor = 'transparent';
   text(c.head, 540, top + 66, 42, dark ? '#B9C4DA' : '#6B6257');
   if (c.type === 'stat' || c.type === 'title') {
     const n = c.count ? c.value.replace(/[\d.]+/, (m) => (+m * eo((lt - 0.6) / 1.1)).toFixed(m.includes('.') ? 1 : 0)) : c.value;
-    text(n, 540, top + 195, c.type === 'title' ? 116 : 130, '#FFD43B', 'center', 860); text(c.sub || '', 540, top + 310, 40, '#fff', 'center', 860);
+    text(n, 540, top + 195, c.type === 'title' ? 116 : 130, LOOKS_.acc, 'center', 860); text(c.sub || '', 540, top + 310, 40, '#fff', 'center', 860);
   } else if (c.type === 'list') {
     rows.forEach(([l, r, col], i) => { const k = eo((lt - 0.8 - i * 0.55) / 0.35); if (k <= 0) return; g.globalAlpha = k; const y = top + 150 + i * 92;
       card(120, y - 30, 58, 58, col || '#2FA56A', 18); text('✓', 149, y, 40); text(l, 210 + (1 - k) * 60, y, 46, '#1D1B18', 'left', 430); text(r, 950, y, 46, col || '#1D1B18', 'right', 320); g.globalAlpha = 1; });
@@ -62,9 +70,9 @@ function drawCaption(line, t) {
   const total = line.cap.length; let at = line.start, chosen = null, idx = 0;
   for (const gr of groups) { const d = (line.end - line.start) * gr.join(' ').length / total; if (t >= at) { chosen = gr; idx = clamp(Math.floor((t - at) / d * gr.length), 0, gr.length - 1); } at += d; }
   if (!chosen || t > line.end + 0.3) return;
-  g.font = '900 68px Inter'; const gapw = 22, ws = chosen.map((w) => g.measureText(w).width), sum = ws.reduce((a, b) => a + b, 0) + gapw * (ws.length - 1);
+  g.font = '900 68px Inter, "Noto Sans Telugu", sans-serif'; const gapw = 22, ws = chosen.map((w) => g.measureText(w).width), sum = ws.reduce((a, b) => a + b, 0) + gapw * (ws.length - 1);
   const sc = Math.min(1, 980 / sum); g.save(); g.translate(540, 1480); g.scale(sc, sc); let x = -sum / 2; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  chosen.forEach((w, i) => { g.lineWidth = 16; g.strokeStyle = '#141414'; g.strokeText(w, x, 0); g.fillStyle = i === idx ? '#FFD43B' : '#fff'; g.fillText(w, x, 0); x += ws[i] + gapw; });
+  chosen.forEach((w, i) => { g.lineWidth = 16; g.strokeStyle = '#141414'; g.strokeText(w, x, 0); g.fillStyle = i === idx ? LOOKS_.acc : '#fff'; g.fillText(w, x, 0); x += ws[i] + gapw; });
   g.restore();
 }
 function brand() {
@@ -85,16 +93,19 @@ window.draw = (t) => {
   renderer.render(scene, camera);
   g.drawImage(renderer.domElement, 0, 0);
   drawLabels(st, lt); drawCard(sc.card, i, lt); if (sc.line) drawCaption(sc.line, t); brand();
-  card(0, 0, W * t / S.duration, 12, '#FFD43B', 0);
+  card(0, 0, W * t / S.duration, 12, LOOKS_.acc, 0);
 };
 window.frame = (t) => { window.draw(t); return out.toDataURL('image/jpeg', 0.92); };
 
 (async () => {
   try {
     S = await (await fetch('storyboard.json', { cache: 'no-store' })).json();
+    LOOKS_ = STYLES[S.style] || STYLES.village;
+    { const c = sky.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 512); LOOKS_.sky.forEach((col, i) => gr.addColorStop(i / 2, col)); c.fillStyle = gr; c.fillRect(0, 0, 4, 512); scene.background.needsUpdate = true; }
+    ground.material.color.setHex(LOOKS_.ground); sun.intensity = LOOKS_.sun; hemi.intensity = LOOKS_.hemi;
     await document.fonts.load('900 60px Inter'); await document.fonts.load('900 60px "Noto Sans Telugu"', 'తె');
     stations = S.scenes.map((sc, i) => { const group = new THREE.Group(); group.position.x = i * GAP; scene.add(group);
-      const made = BUILDERS[sc.set](THREE, group, sc); return { dist: 23, height: 7.4, look: 3.1, ...made, group, origin: group.position }; });
+      const made = (BUILDERS[sc.set] || BUILDERS.presenter)(THREE, group, sc, { style: S.style, character: S.character }); return { dist: 23, height: 7.4, look: 3.1, ...made, group, origin: group.position }; });
     window.ready = true;
   } catch (e) { window.bootError = String(e.stack || e); }
 })();

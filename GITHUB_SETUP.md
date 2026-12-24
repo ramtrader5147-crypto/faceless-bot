@@ -70,3 +70,6 @@ Every new video is also saved to the repository's **Releases** in full quality a
 
 ## 2D styles and languages
 10 styles (neon, comic, chalkboard, synthwave, minimal, paper, cyber, aurora, candy, cinema), 9 transitions, 9 motion effects, 7 caption animations. Languages: English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Spanish, French.
+
+## 3D Explainer
+On the page choose **Look > 3D Explainer**, then a scene style, a character and your channel name. The AI plans one scene per idea. For your own voice choose **Voice > My voice** (see *My voice* above).

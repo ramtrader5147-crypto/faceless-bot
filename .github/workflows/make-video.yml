@@ -10,7 +10,7 @@ on:
       length:     { description: 'Seconds (15-300)', type: string, default: '100' }
       voice:      { description: 'Voice', type: string, default: am_michael }
       theme:      { description: 'Colour theme', type: choice, default: auto, options: [auto, pop, noir, sunset] }
-      style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d] }
+      style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d, explainer] }
       quality:    { description: '3D quality', type: choice, default: standard, options: [draft, fast, standard] }
       renderer:   { description: '3D renderer', type: choice, default: auto, options: [auto, gpu, cpu] }
       language:   { description: 'Language', type: choice, default: english, options: [english, telugu, hindi, tamil, kannada, malayalam, marathi, bengali, spanish, french] }
@@ -22,6 +22,9 @@ on:
       transition: { description: '2D transition', type: choice, default: auto, options: [auto, flash, slide, zoom, spin, circle, wipe, glitch, fade, none] }
       particles:  { description: '2D effect', type: choice, default: auto, options: [auto, none, confetti, snow, sparks, bubbles, stars, rain, dust, leaves, hearts] }
       capanim:    { description: '2D caption animation', type: choice, default: auto, options: [auto, pop, slide, bounce, type, wave, karaoke, fade] }
+      explain_style: { description: 'Explainer scene style', type: choice, default: village, options: [village, neon, studio, desert, classroom] }
+      character:  { description: 'Explainer character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher] }
+      brand:      { description: 'Channel name on the video', type: string, default: Promptioo }
       request_id: { description: 'Set by the web page', type: string, default: manual }
   push:
     branches: [main]
@@ -32,7 +35,7 @@ permissions:
 
 jobs:
   prepare:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.style != 'explainer'
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -186,9 +189,60 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: video, path: cloud_out/video }
 
+  explainer:
+    name: 3D explainer
+    if: github.event_name == 'workflow_dispatch' && inputs.style == 'explainer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.faceless-shorts/kokoro
+            ~/.cache/huggingface
+          key: voice-models-v1
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
+          pip install -q numpy scipy kokoro-onnx edge-tts
+          npm install --no-save --silent playwright-core@1.55.0
+          echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$PWD/node_modules" >> "$GITHUB_ENV"
+      - name: Plan, voice and render
+        env:
+          PROMPT: ${{ inputs.prompt }}
+          SCRIPT_TEXT: ${{ inputs.script }}
+          AI_PROVIDER: ${{ inputs.provider }}
+          LENGTH: ${{ inputs.length }}
+          VOICE: ${{ inputs.voice }}
+          LANGUAGE_CHOICE: ${{ inputs.language }}
+          EXPLAIN_STYLE: ${{ inputs.explain_style }}
+          CHARACTER: ${{ inputs.character }}
+          BRAND: ${{ inputs.brand }}
+          EMOTION: ${{ inputs.emotion }}
+          SPEED: ${{ inputs.speed }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME || 'sriram547' }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python explainer/build.py
+      - name: Save video
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash cloud/publish.sh
+
   page:
-    needs: finish
-    if: ${{ !cancelled() && (needs.finish.result == 'success' || needs.finish.result == 'skipped') }}
+    needs: [finish, explainer]
+    if: ${{ !cancelled() && (needs.finish.result == 'success' || needs.explainer.result == 'success' || github.event_name == 'push') }}
     runs-on: ubuntu-latest
     concurrency: { group: pages, cancel-in-progress: false }
     permissions:
