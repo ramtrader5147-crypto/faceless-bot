@@ -1,0 +1,196 @@
+{
+ "brand": "Promptioo",
+ "title": "How to be Rich | Promptioo",
+ "voice": "te-IN-MohanNeural",
+ "scenes": [
+  {
+   "set": "hook",
+   "say": "డబ్బున్నవాళ్ళు అవ్వాలా? లాటరీ కాదు, ఈ ఆరు అలవాట్లే అసలు దారి.",
+   "cap": "Dabbunnavallu avvaalaa? Lottery kaadu, ee aaru alavaatle asalu daari.",
+   "card": {
+    "type": "title",
+    "head": "Promptioo money guide",
+    "value": "How to be Rich?",
+    "sub": "6 simple steps"
+   }
+  },
+  {
+   "set": "income",
+   "say": "మొదటిది: ఎంత సంపాదించినా, ఖర్చు దానికంటే తక్కువ ఉండాలి. మిగిలిందే మీ సంపద విత్తనం.",
+   "cap": "Modatidi: entha sampaadinchinaa, kharchu daanikante takkuva undaali. Migilinde mee sampada vittanam.",
+   "card": {
+    "type": "flow",
+    "head": "Step 1 · Spend less than you earn",
+    "steps": [
+     [
+      "₹",
+      "Income"
+     ],
+     [
+      "−",
+      "Kharchu"
+     ],
+     [
+      "=",
+      "Savings"
+     ]
+    ]
+   }
+  },
+  {
+   "set": "jars",
+   "say": "రెండోది: జీతం రాగానే విభజించండి. అవసరాలకు యాభై, కోరికలకు ముప్పై, పొదుపుకు ఇరవై శాతం.",
+   "cap": "Rendodi: jeetam raagaane vibhajinchandi. Avasaraalaku 50, korikalaku 30, podupuku 20 saatam.",
+   "card": {
+    "type": "list",
+    "head": "Step 2 · 50-30-20 rule (₹30,000 salary)",
+    "rows": [
+     [
+      "Needs",
+      "₹15,000",
+      "#2F6FE0"
+     ],
+     [
+      "Wants",
+      "₹9,000",
+      "#E07B1F"
+     ],
+     [
+      "Savings",
+      "₹6,000",
+      "#2FA56A"
+     ]
+    ]
+   }
+  },
+  {
+   "set": "safe",
+   "say": "మూడోది: అత్యవసర నిధి. మూడు నుంచి ఆరు నెలల ఖర్చు విడిగా పెట్టుకోండి.",
+   "cap": "Moododi: emergency fund. 3 nunchi 6 nelala kharchu vidigaa pettukondi.",
+   "card": {
+    "type": "stat",
+    "head": "Step 3 · Emergency fund",
+    "value": "3–6 months",
+    "sub": "kharchulaki saripada dabbu"
+   }
+  },
+  {
+   "set": "debt",
+   "say": "నాలుగోది: ఎక్కువ వడ్డీ అప్పులు, ముఖ్యంగా క్రెడిట్ కార్డు బాకీ, ముందుగా తీర్చేయండి.",
+   "cap": "Naalugodi: ekkuva vaddi appulu, mukhyangaa credit card baaki, mundugaa teercheyandi.",
+   "card": {
+    "type": "stat",
+    "head": "Step 4 · Credit card interest",
+    "value": "30%+",
+    "sub": "oka year ki — mundu idi clear cheyandi"
+   }
+  },
+  {
+   "set": "grow",
+   "say": "ఐదోది: ప్రతి నెలా క్రమం తప్పకుండా పెట్టుబడి పెట్టండి. చిన్న మొత్తమైనా త్వరగా మొదలుపెట్టండి.",
+   "cap": "Aidodi: prati nelaa kramam tappakundaa pettubadi pettandi. Chinna mottamainaa tvaragaa modalupettandi.",
+   "card": {
+    "type": "flow",
+    "head": "Step 5 · Invest every month",
+    "steps": [
+     [
+      "₹",
+      "Salary"
+     ],
+     [
+      "SIP",
+      "Auto invest"
+     ],
+     [
+      "⏳",
+      "Time"
+     ],
+     [
+      "↑",
+      "Growth"
+     ]
+    ]
+   }
+  },
+  {
+   "set": "bars",
+   "say": "ఉదాహరణకు, నెలకు ఐదు వేలు, ఏడాదికి పది శాతం రాబడి అనుకుంటే, ఇరవై ఏళ్ళలో సుమారు ముప్పై ఎనిమిది లక్షలు. ఇది హామీ కాదు.",
+   "cap": "Udaaharanaku, nelaku 5,000, year ki 10 percent return anukunte, 20 years lo sumaaru 38 lakhs. Idi guarantee kaadu.",
+   "card": {
+    "type": "list",
+    "head": "₹5,000 / month · assumed 10% a year",
+    "rows": [
+     [
+      "5 years",
+      "₹3.9 L"
+     ],
+     [
+      "10 years",
+      "₹10.3 L"
+     ],
+     [
+      "20 years",
+      "₹38.3 L",
+      "#2FA56A"
+     ]
+    ]
+   },
+   "bars": [
+    [
+     "5 yr",
+     390412,
+     300000
+    ],
+    [
+     "10 yr",
+     1032760,
+     600000
+    ],
+    [
+     "15 yr",
+     2089621,
+     900000
+    ],
+    [
+     "20 yr",
+     3828485,
+     1200000
+    ]
+   ]
+  },
+  {
+   "set": "skill",
+   "say": "ఆరోది: కొత్త నైపుణ్యం నేర్చుకోండి. ఆదాయం పెరిగితే పొదుపు కూడా పెరుగుతుంది.",
+   "cap": "Aarodi: kotta skill nerchukondi. Income perigite savings kooda perugutundi.",
+   "card": {
+    "type": "flow",
+    "head": "Step 6 · Grow your income",
+    "steps": [
+     [
+      "1",
+      "Learn"
+     ],
+     [
+      "2",
+      "Practice"
+     ],
+     [
+      "3",
+      "Earn more"
+     ]
+    ]
+   }
+  },
+  {
+   "set": "end",
+   "say": "తక్కువ ఖర్చు, అప్పు లేకుండా, క్రమంగా పెట్టుబడి. మరిన్ని కోసం ప్రాంప్టియోను ఫాలో అవ్వండి.",
+   "cap": "Takkuva kharchu, appu lekundaa, kramangaa pettubadi. Marinni kosam Promptioo ni follow avvandi.",
+   "card": {
+    "type": "title",
+    "head": "Follow for more",
+    "value": "Promptioo",
+    "sub": "Education only, not financial advice"
+   }
+  }
+ ]
+}

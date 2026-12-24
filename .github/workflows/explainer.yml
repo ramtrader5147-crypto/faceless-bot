@@ -1,0 +1,48 @@
+name: Make explainer
+run-name: Explainer [${{ inputs.topic }}]
+on:
+  workflow_dispatch:
+    inputs:
+      topic: { description: 'Storyboard file in explainer/topics (without .json)', type: string, default: how-to-be-rich }
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
+          pip install -q numpy edge-tts
+          npm install --no-save --silent playwright-core@1.55.0
+          echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$PWD/node_modules" >> "$GITHUB_ENV"
+      - name: Voice and 3D render
+        env: { TOPIC: '${{ inputs.topic }}' }
+        run: python explainer/build.py "$TOPIC"
+      - name: Save video
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash cloud/publish.sh
+  page:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: { group: pages, cancel-in-progress: false }
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir _site && cp -r site/. _site/
+          if git fetch -q --depth 1 origin videos; then git archive FETCH_HEAD videos | tar -x -C _site; fi
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v5
