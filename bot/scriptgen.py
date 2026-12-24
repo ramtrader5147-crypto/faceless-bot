@@ -41,12 +41,18 @@ def llm_script(topic, seconds, llm, log=print, prompt=None):
                            response_format={'type': 'json_object'} if 'ollama' not in llm['base_url'] and '11434' not in llm['base_url'] else None)).encode()
     body = json.dumps({k: v for k, v in json.loads(body).items() if v is not None}).encode()
     url, head = llm['base_url'].rstrip('/') + '/chat/completions', {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (llm.get('api_key') or 'x')}
-    try: out = _http(url, body, head, timeout=300)
-    except urllib.error.HTTPError as ex:            # some free models reject response_format: retry without it
-        if ex.code != 400: raise
-        body = json.dumps({k: v for k, v in json.loads(body).items() if k != 'response_format'}).encode()
-        out = _http(url, body, head, timeout=300)
-    txt = json.loads(out)['choices'][0]['message']['content']
+    txt = None
+    for attempt in range(3):                        # free models sometimes answer with nothing
+        try: out = _http(url, body, head, timeout=300)
+        except urllib.error.HTTPError as ex:        # some free models reject response_format: retry without it
+            if ex.code != 400: raise
+            body = json.dumps({k: v for k, v in json.loads(body).items() if k != 'response_format'}).encode()
+            out = _http(url, body, head, timeout=300)
+        try: txt = json.loads(out)['choices'][0]['message']['content']
+        except (ValueError, KeyError, IndexError, TypeError): txt = None
+        if txt: break
+        log('The AI returned an empty answer, trying again (%d of 3)' % (attempt + 1))
+    if not txt: raise ValueError('the AI returned an empty answer 3 times')
     m = re.search(r"\{.*\}", txt, re.S)
     j = json.loads(m.group(0) if m else txt)
     sents = [s.strip() for s in j['sentences'] if isinstance(s, str) and len(s.split()) >= 3]

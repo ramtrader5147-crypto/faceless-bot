@@ -101,7 +101,7 @@ class Grade:
         bright = np.clip(a.max(axis=2) - 0.78, 0, 1)                                            # bloom on highlights
         bl = Image.fromarray((bright * 255 * 2.5).clip(0, 255).astype(np.uint8)).resize((self.W // 4, self.H // 4)).filter(ImageFilter.GaussianBlur(7)).resize((self.W, self.H), Image.BILINEAR)
         a = a + (np.asarray(bl, np.float32) / 255)[..., None] * (0.55 if self.dark else 0.0)   # no bloom on the light theme
-        a = a * self.vig + self.rng.normal(0, 0.010, a.shape[:2])[..., None].astype(np.float32)
+        a = a * self.vig + self.rng.normal(0, 0.005, a.shape[:2])[..., None].astype(np.float32)
         return np.clip(a, 0, 1)
 
 def main():
@@ -148,7 +148,7 @@ def main():
     cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', str(a.fps), '-i', '-']
     mix = P('data', 'mix.wav')
     if os.path.exists(mix): cmd += ['-ss', str(f0 / a.fps), '-t', str((f1 - f0) / a.fps), '-i', mix, '-c:a', 'aac', '-b:a', '192k']
-    cmd += ['-c:v', 'libx264', '-preset', 'medium', '-crf', str(a.crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-shortest', out]
+    cmd += ['-c:v', 'libx264', '-preset', 'medium', '-crf', str(a.crf), '-maxrate', '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-shortest', out]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in range(f0, f1):
         pr.stdin.write(np.asarray(frame(f)).tobytes())

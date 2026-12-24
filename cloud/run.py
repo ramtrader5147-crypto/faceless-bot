@@ -35,15 +35,15 @@ def pick_model(base, key):
 def write_with_ai(topic, seconds, prompt=None):
     """try the chosen provider (or every provider that has a key); returns info or None"""
     choice = env('AI_PROVIDER', 'auto')
-    names = list(PROVIDERS) if choice == 'auto' else [choice]
+    names = list(PROVIDERS) if choice == 'auto' else [choice] + [n for n in PROVIDERS if n != choice]     # the others are backups
     for name in names:
         secret, base, model = PROVIDERS[name]
         key = env(secret)
         if not key:
-            if choice != 'auto': warn('%s has no key: add the repository secret %s' % (name, secret))
+            if name == choice: warn('%s has no key: add the repository secret %s' % (name, secret))
             continue
         try:
-            model = env('AI_MODEL') if choice != 'auto' and env('AI_MODEL') else model or pick_model(base, key)
+            model = env('AI_MODEL') if name == choice and env('AI_MODEL') else model or pick_model(base, key)
             print('Writing the script with %s (%s)' % (name, model), flush=True)
             r = scriptgen.llm_script(topic, seconds, dict(base_url=base, api_key=key, model=model), prompt=prompt)
             r.update(how=name + ':' + model, sources=['AI: %s %s' % (name, model)])
