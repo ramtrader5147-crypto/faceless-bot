@@ -13,6 +13,7 @@ on:
       style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d] }
       quality:    { description: '3D quality', type: choice, default: standard, options: [draft, standard] }
       renderer:   { description: '3D renderer', type: choice, default: auto, options: [auto, gpu, cpu] }
+      language:   { description: 'Language', type: choice, default: english, options: [english, telugu] }
       request_id: { description: 'Set by the web page', type: string, default: manual }
   push:
     branches: [main]
@@ -40,8 +41,8 @@ jobs:
           key: voice-models-v1
       - name: Install tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji >/dev/null
-          pip install -q numpy scipy kokoro-onnx faster-whisper
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji fonts-noto-core >/dev/null
+          pip install -q numpy scipy kokoro-onnx faster-whisper edge-tts
           echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - name: Write script
         env:
@@ -53,6 +54,7 @@ jobs:
           VOICE: ${{ inputs.voice }}
           THEME: ${{ inputs.theme }}
           STYLE: ${{ inputs.style }}
+          LANGUAGE_CHOICE: ${{ inputs.language }}
           QUALITY: ${{ inputs.quality }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -145,7 +147,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: Install tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
           pip install -q numpy scipy pillow
       - uses: actions/download-artifact@v8
         with: { name: project }

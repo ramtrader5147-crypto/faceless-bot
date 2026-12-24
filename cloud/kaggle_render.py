@@ -56,7 +56,7 @@ def main():
                 kaggle('kernels', 'output', ref, '-p', job, check=False); sys.exit('Kaggle run failed')
             errors = 0 if 'has status' in s else errors + 1
             if errors >= 10: sys.exit('cannot read the Kaggle status')
-            if 'queued' in s and mins > 25: sys.exit('Kaggle queue is too long')
+            if 'queued' in s and mins > 45: sys.exit('Kaggle queue is too long')
             if mins > 300: sys.exit('Kaggle run took too long')
         kaggle('kernels', 'output', ref, '-p', job)
         os.makedirs(run.PART, exist_ok=True)

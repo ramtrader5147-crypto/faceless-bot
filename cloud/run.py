@@ -6,7 +6,7 @@ import glob, json, math, os, re, shutil, subprocess, sys, datetime, urllib.reque
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'bot'))
-import bot, scriptgen
+import bot, scriptgen, telugu
 
 OUT = os.path.join(ROOT, 'cloud_out')
 STATE = os.path.join(OUT, 'job.json')
@@ -31,7 +31,7 @@ def pick_model(base, key):
     if not ids: raise RuntimeError('provider returned no usable model')
     return ids[0]
 
-def write_with_ai(topic, seconds):
+def write_with_ai(topic, seconds, prompt=None):
     """try the chosen provider (or every provider that has a key); returns info or None"""
     choice = env('AI_PROVIDER', 'auto')
     names = list(PROVIDERS) if choice == 'auto' else [choice]
@@ -44,7 +44,7 @@ def write_with_ai(topic, seconds):
         try:
             model = env('AI_MODEL') if choice != 'auto' and env('AI_MODEL') else model or pick_model(base, key)
             print('Writing the script with %s (%s)' % (name, model), flush=True)
-            r = scriptgen.llm_script(topic, seconds, dict(base_url=base, api_key=key, model=model))
+            r = scriptgen.llm_script(topic, seconds, dict(base_url=base, api_key=key, model=model), prompt=prompt)
             r.update(how=name + ':' + model, sources=['AI: %s %s' % (name, model)])
             return r
         except Exception as ex:
@@ -82,18 +82,26 @@ def stage_script():
     if env('VOICE'): opts['voice'] = env('VOICE')
     if env('THEME', 'auto') != 'auto': opts['theme'] = env('THEME')
     job = dict(id='cloud', prompt=topic or 'My script', opts=opts)
+    te = env('LANGUAGE_CHOICE') == 'telugu'
     info = None
     if pasted:
         sents, title, tags = parse_pasted(pasted)
         if not sents: sys.exit('The pasted script has no sentences.')
         info = dict(title=title or topic or sents[0][:60], sentences=sents, hashtags=tags, sources=[], how='your script')
     else:
-        info = write_with_ai(topic, seconds)
+        info = write_with_ai(topic, seconds, telugu.PROMPT if te else None)
+    if info is None and te:
+        sys.exit('No AI could write the Telugu script. Check the API key secrets, or paste a Telugu script.')
     if info is None:
         warn('No AI script available, using Wikipedia facts instead.')
         info = scriptgen.wiki_script(topic, seconds); info['how'] = 'wikipedia'
     voice = opts.get('voice') or cfg.get('voice', 'am_michael')
-    script = bot.director.direct(info['title'], info['sentences'], voice=voice, theme=opts.get('theme'), sources=info['sources'])
+    if te:
+        voice = voice if voice in telugu.VOICES else telugu.VOICES[0]
+        script = telugu.plan(info['title'], info['sentences'], info.get('icons') or [], voice, opts.get('theme'))
+    else:
+        voice = voice if not voice.startswith('te-') else 'am_michael'
+        script = bot.director.direct(info['title'], info['sentences'], voice=voice, theme=opts.get('theme'), sources=info['sources'])
     os.makedirs(bot.WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'build.log'), 'a', encoding='utf-8') as log:
         proj = bot.build_project(job, script, log)
@@ -101,8 +109,15 @@ def stage_script():
     print('\nTITLE: %s  (script by %s)' % (info['title'], info['how']))
     for s in info['sentences']: print('  ' + s)
 
-def stage_voice():  st = load(); step(st, sys.executable, skill('voice.py'), '.')
-def stage_timing(): st = load(); step(st, sys.executable, skill('words.py'), '.')
+def is_te(st): return st['script'].get('language') == 'te'
+def stage_voice():
+    st = load()
+    if is_te(st): telugu.voice(st['proj'])
+    else: step(st, sys.executable, skill('voice.py'), '.')
+def stage_timing():
+    st = load()
+    if is_te(st): print('Word times came with the Telugu voice.')
+    else: step(st, sys.executable, skill('words.py'), '.')
 
 def stage_visuals():
     st = load()
@@ -112,7 +127,9 @@ def stage_visuals():
     if not check():
         warn('Layout check failed, retrying with the simple safe layout.')
         with open(os.path.join(OUT, 'build.log'), 'a', encoding='utf-8') as log:
-            st['proj'] = bot.build_project(st['job'], st['script'], log, safe=True)
+            if is_te(st):
+                for ln in st['script']['lines']: ln['vis'] = dict(t='icon', icon='star', label='', hit='')
+            st['proj'] = bot.build_project(st['job'], st['script'], log, safe=not is_te(st))
         save(st); stage_voice(); stage_timing()
         if not check(): sys.exit('timing check failed')
     step(st, 'node', 'tools/capture.mjs', 'cues')

@@ -50,7 +50,8 @@ ul{list-style:none;padding:0;margin:8px 0 0}li{padding:5px 0;border-bottom:1px s
   <div class="row">
     <div><label for="provider">AI for script</label><select id="provider"><option value="auto">Auto</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="xai">Grok API (xAI)</option></select></div>
     <div><label for="length">Length (seconds)</label><input id="length" type="number" min="15" max="90" value="38"></div>
-    <div><label for="voice">Voice</label><select id="voice"><option value="am_michael">Michael (US male)</option><option value="am_puck">Puck (lively male)</option><option value="af_heart">Heart (US female)</option><option value="af_bella">Bella (bright female)</option><option value="bm_george">George (UK male)</option><option value="bf_emma">Emma (UK female)</option></select></div>
+    <div><label for="language">Language</label><select id="language"><option value="english">English</option><option value="telugu">Telugu (తెలుగు)</option></select></div>
+    <div><label for="voice">Voice</label><select id="voice"><option value="am_michael">Michael (US male)</option><option value="am_puck">Puck (lively male)</option><option value="af_heart">Heart (US female)</option><option value="af_bella">Bella (bright female)</option><option value="bm_george">George (UK male)</option><option value="bf_emma">Emma (UK female)</option><option value="te-IN-MohanNeural">Mohan (Telugu male)</option><option value="te-IN-ShrutiNeural">Shruti (Telugu female)</option></select></div>
     <div><label for="style">Look</label><select id="style"><option value="2d">2D (fast)</option><option value="3d">3D (Blender)</option></select></div>
     <div><label for="quality">3D quality</label><select id="quality"><option value="draft">Draft (preview)</option><option value="standard" selected>Standard</option></select></div>
     <div><label for="renderer">3D renderer</label><select id="renderer"><option value="auto">Auto (GPU, else CPU)</option><option value="gpu">Kaggle GPU only</option><option value="cpu">GitHub CPU only</option></select></div>
@@ -107,13 +108,15 @@ $('copyBtn').onclick = async () => {
   if (!topic) return say('Type the topic first.');
   const secs = +$('length').value || 38, words = Math.round(secs*2.6), n = Math.max(6, Math.min(14, Math.round(words/12)));
   const text = `You write narration for a faceless YouTube Short. Topic: "${topic}".
-Write ${n} short spoken sentences (about ${words} words in total, ${secs} seconds when read aloud), in English.
+Write ${n} short spoken sentences (about ${words} words in total, ${secs} seconds when read aloud), in ${$('language').value === 'telugu' ? 'everyday Telugu, in Telugu script' : 'English'}.
 Sentence 1 is a hook. Then concrete, TRUE facts, one idea per sentence, one surprising twist, and a last sentence that loops back to the hook.
 No emojis or stage directions. Write numbers as digits.
 Return ONLY JSON: {"title":"short catchy title","hashtags":["tag1","tag2","tag3"],"sentences":["...","..."]}`;
   try { await navigator.clipboard.writeText(text); say('Copied. Paste it into Grok.'); }
   catch(e) { $('script').value = text; say('Copy failed. The request is in the box below: copy it, then replace it with the answer.'); }
 };
+
+$('language').onchange = () => { $('voice').value = $('language').value === 'telugu' ? 'te-IN-MohanNeural' : 'am_michael'; };
 
 let timer = null;
 $('go').onclick = async () => {
@@ -125,7 +128,7 @@ $('go').onclick = async () => {
   try {
     await api('/actions/workflows/make-video.yml/dispatches', {method:'POST', body: JSON.stringify({ref:'main', inputs:{
       prompt: prompt.slice(0,300), script, provider:$('provider').value, length:String($('length').value||38),
-      voice:$('voice').value, theme:$('theme').value, style:$('style').value, quality:$('quality').value, renderer:$('renderer').value, request_id:id }})});
+      voice:$('voice').value, theme:$('theme').value, style:$('style').value, quality:$('quality').value, renderer:$('renderer').value, language:$('language').value, request_id:id }})});
     say('Sent. Waiting for GitHub to start the run...');
     $('steps').replaceChildren(); $('runinfo').textContent = 'Queued...';
     find(id, 0);

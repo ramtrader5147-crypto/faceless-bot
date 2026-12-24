@@ -35,9 +35,9 @@ Rules:
 - No emojis, no hashtags, no stage directions, no lists. Write numbers as digits (e.g. 24 hours, 30%, 1969).
 Return ONLY JSON: {{"title": "short catchy title", "hashtags": ["tag1","tag2","tag3","tag4"], "sentences": ["...", "..."]}}"""
 
-def llm_script(topic, seconds, llm, log=print):
+def llm_script(topic, seconds, llm, log=print, prompt=None):
     words = int(seconds * 2.6); n = max(6, min(14, round(words / 12)))
-    body = json.dumps(dict(model=llm['model'], temperature=0.8, messages=[{'role': 'user', 'content': PROMPT.format(topic=topic, n=n, words=words, secs=seconds)}],
+    body = json.dumps(dict(model=llm['model'], temperature=0.8, messages=[{'role': 'user', 'content': (prompt or PROMPT).format(topic=topic, n=n, words=words, secs=seconds)}],
                            response_format={'type': 'json_object'} if 'ollama' not in llm['base_url'] and '11434' not in llm['base_url'] else None)).encode()
     body = json.dumps({k: v for k, v in json.loads(body).items() if v is not None}).encode()
     url, head = llm['base_url'].rstrip('/') + '/chat/completions', {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (llm.get('api_key') or 'x')}
@@ -51,7 +51,7 @@ def llm_script(topic, seconds, llm, log=print):
     j = json.loads(m.group(0) if m else txt)
     sents = [s.strip() for s in j['sentences'] if isinstance(s, str) and len(s.split()) >= 3]
     if len(sents) < 4: raise ValueError('LLM returned too few sentences')
-    return dict(title=str(j.get('title') or topic)[:90], sentences=sents, hashtags=[str(h).lstrip('#') for h in j.get('hashtags', [])][:6], sources=['LLM: ' + llm['model']])
+    return dict(title=str(j.get('title') or topic)[:90], sentences=sents, icons=j.get('icons') or [], hashtags=[str(h).lstrip('#') for h in j.get('hashtags', [])][:6], sources=['LLM: ' + llm['model']])
 
 # ───────────── Wikipedia facts (no key, no LLM) ─────────────
 LEAD = re.compile(r"^(what happens (if|when) (you |we |i )?|what is |what are |what was |who was |who is |why (do|does|did|is|are) |how (do|does|did) |the (history|story|truth) (of|about) |history of |facts about |tell me about |explain |all about )", re.I)
