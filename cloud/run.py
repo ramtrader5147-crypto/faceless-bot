@@ -77,7 +77,7 @@ def stage_script():
     cfg = bot.load_cfg()
     topic, pasted = env('PROMPT'), env('SCRIPT_TEXT')
     if not topic and not pasted: sys.exit('Type a prompt or paste a script.')
-    seconds = max(15, min(90, int(float(env('LENGTH', '38')))))
+    seconds = max(15, min(300, int(float(env('LENGTH', '100')))))
     opts = {'len': str(seconds)}
     if env('VOICE'): opts['voice'] = env('VOICE')
     if env('THEME', 'auto') != 'auto': opts['theme'] = env('THEME')
@@ -161,7 +161,7 @@ def stage_compose():
     have = {int(f[:-4]) for f in os.listdir(os.path.join(proj, 'frames3d')) if f.endswith('.png')}
     if want - have: sys.exit('%d of %d frames are missing' % (len(want - have), len(want)))
     step(st, sys.executable, os.path.join(ROOT, 'studio', 'compose.py'), '.', '--src-every', str(EVERY),
-         '--size', '1080x1920', '--out', 'renders/video.mp4', timeout=2 * 3600)
+         '--size', '1080x1920', '--out', 'renders/video.mp4', timeout=4 * 3600)
 
 def credits(proj):
     found = {}
@@ -169,10 +169,22 @@ def credits(proj):
         for c in json.load(open(f)): found[c['title']] = '- %s (%s) %s' % (c['title'], c['licence'][:70], c['source'])
     return '\n\nCREDITS:\n' + '\n'.join(found[k] for k in sorted(found)) if found else ''
 
+MAX_MB = 80   # GitHub refuses files over 100 MB
+
+def fit_size(path, seconds):
+    """re-encode a long video so it can be stored on GitHub"""
+    if os.path.getsize(path) <= MAX_MB * 1024 * 1024: return
+    rate = int((MAX_MB - 6) * 8 * 1024 / seconds) - 192        # kbit/s left for the picture
+    small = path + '.small.mp4'
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', path, '-c:v', 'libx264', '-preset', 'medium', '-b:v', '%dk' % rate, '-maxrate', '%dk' % rate,
+                    '-bufsize', '%dk' % (rate * 2), '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', small], check=True)
+    os.replace(small, path)
+
 def stage_package():
     st = load(); info = st['info']
     vid = os.path.join(st['proj'], 'renders', 'video.mp4')
     dur = bot.verify(vid)
+    fit_size(vid, dur)
     now = datetime.datetime.now(datetime.timezone.utc)
     vid_id = '%s-%s' % (now.strftime('%Y%m%d-%H%M%S'), env('GITHUB_RUN_ID', 'local'))
     dest = os.path.join(OUT, 'video', vid_id); os.makedirs(dest, exist_ok=True)

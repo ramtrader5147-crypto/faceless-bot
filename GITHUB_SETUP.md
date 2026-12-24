@@ -30,7 +30,7 @@ paste it into Grok, paste the answer back.
 ## Good to know
 - The repository, the page, the videos and the typed prompts are **public**. API keys in Secrets stay hidden.
 - Never write an API key into `bot/config.json` or any other file here.
-- The newest 20 videos are kept (change `KEEP` in `cloud/publish.sh`).
+- The newest 10 videos are kept (change `KEEP` in `cloud/publish.sh`).
 - English only (the free voice and caption timing are English models). 
 - "Auto" tries Gemini, OpenRouter, Groq, then xAI. If all fail it uses Wikipedia facts and shows a warning in the run.
 - To force a model, pick a provider and set the repository **variable** `AI_MODEL`.

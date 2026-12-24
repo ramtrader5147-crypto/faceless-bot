@@ -20,7 +20,7 @@ proj = '/tmp/proj'
 shutil.copytree('/tmp/repo/faceless-shorts/styles/auto-cards/example', proj)
 for name, text in C['files'].items(): open(os.path.join(proj, name), 'w', encoding='utf-8').write(text)
 procs = [subprocess.Popen(['/tmp/bv/bin/python', '/tmp/repo/studio/render3d.py', proj, '--quality', C['quality'], '--every', str(C['every']),
-                           '--shard', '%d/%d' % (i, len(gpus)), '--require-gpu'], env={**os.environ, 'CUDA_VISIBLE_DEVICES': str(i)}) for i in range(len(gpus))]
+                           '--shard', '%d/%d' % (i, len(gpus)), '--require-gpu'] + C['size'], env={**os.environ, 'CUDA_VISIBLE_DEVICES': str(i)}) for i in range(len(gpus))]
 if any([p.wait() for p in procs]): sys.exit('render failed')
 with tarfile.open('/kaggle/working/frames.tar', 'w') as t:
     for name in ('frames3d', 'data/shots3d.json', 'data/credits.json'): t.add(os.path.join(proj, name), name)
@@ -37,7 +37,8 @@ def main():
     if not user or not os.environ.get('KAGGLE_API_TOKEN'): sys.exit('Kaggle secrets are not set')
     st = run.load()
     files = {n: open(os.path.join(st['proj'], n), encoding='utf-8').read() for n in ('script.json', 'data/lines.json', 'data/words.json')}
-    cfg = dict(repo='https://github.com/%s.git' % os.environ['GITHUB_REPOSITORY'], sha=os.environ['GITHUB_SHA'], files=files, quality=st['quality'], every=run.EVERY)
+    cfg = dict(repo='https://github.com/%s.git' % os.environ['GITHUB_REPOSITORY'], sha=os.environ['GITHUB_SHA'], files=files, quality=st['quality'], every=run.EVERY,
+               size=['--size', '720x1280'] if st['quality'] == 'standard' and json.loads(files['data/lines.json'])['duration'] > 150 else [])   # keeps long videos within the runner's disk
     slug = 'faceless-render-' + os.environ['GITHUB_RUN_ID']; ref = user + '/' + slug
     job = os.path.join(run.OUT, 'kaggle'); os.makedirs(job, exist_ok=True)
     open(os.path.join(job, 'kernel.py'), 'w').write(KERNEL.replace('__CONFIG__', base64.b64encode(json.dumps(cfg).encode()).decode()))

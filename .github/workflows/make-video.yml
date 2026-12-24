@@ -7,7 +7,7 @@ on:
       prompt:     { description: 'Video topic', type: string, default: '' }
       script:     { description: 'Ready script (optional, e.g. pasted from Grok web)', type: string, default: '' }
       provider:   { description: 'AI for the script', type: choice, default: auto, options: [auto, gemini, openrouter, groq, xai] }
-      length:     { description: 'Seconds (15-90)', type: string, default: '38' }
+      length:     { description: 'Seconds (15-300)', type: string, default: '100' }
       voice:      { description: 'Voice', type: string, default: am_michael }
       theme:      { description: 'Colour theme', type: choice, default: auto, options: [auto, pop, noir, sunset] }
       style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d] }
@@ -27,7 +27,7 @@ jobs:
   prepare:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -139,7 +139,7 @@ jobs:
     needs: [prepare, gpu, cpu]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && (inputs.style == '2d' || needs.gpu.outputs.ok == 'true' || needs.cpu.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     permissions:
       contents: write
     steps:

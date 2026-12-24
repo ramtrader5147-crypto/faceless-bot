@@ -1,7 +1,7 @@
 #!/bin/bash
 # Adds the new video to the "videos" branch. Keeps the newest $KEEP, as a single commit so the repo stays small.
 set -euo pipefail
-KEEP=${KEEP:-20}
+KEEP=${KEEP:-10}
 SRC="$PWD/cloud_out/video"
 URL=$(git remote get-url origin)
 for attempt in 1 2 3 4 5; do

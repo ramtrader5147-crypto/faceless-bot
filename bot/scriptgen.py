@@ -36,7 +36,7 @@ Rules:
 Return ONLY JSON: {{"title": "short catchy title", "hashtags": ["tag1","tag2","tag3","tag4"], "sentences": ["...", "..."]}}"""
 
 def llm_script(topic, seconds, llm, log=print, prompt=None):
-    words = int(seconds * 2.6); n = max(6, min(14, round(words / 12)))
+    words = int(seconds * 2.6); n = max(6, min(70, round(words / 12)))
     body = json.dumps(dict(model=llm['model'], temperature=0.8, messages=[{'role': 'user', 'content': (prompt or PROMPT).format(topic=topic, n=n, words=words, secs=seconds)}],
                            response_format={'type': 'json_object'} if 'ollama' not in llm['base_url'] and '11434' not in llm['base_url'] else None)).encode()
     body = json.dumps({k: v for k, v in json.loads(body).items() if v is not None}).encode()
