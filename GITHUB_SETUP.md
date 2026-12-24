@@ -67,3 +67,6 @@ Styles: studio, clay, cartoon, neon, glass, low-poly, paper, chalkboard. **Fast 
 
 ## Storage
 Every new video is also saved to the repository's **Releases** in full quality and stays there. The watch page plays the newest 10.
+
+## 2D styles and languages
+10 styles (neon, comic, chalkboard, synthwave, minimal, paper, cyber, aurora, candy, cinema), 9 transitions, 9 motion effects, 7 caption animations. Languages: English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Spanish, French.

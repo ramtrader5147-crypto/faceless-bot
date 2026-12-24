@@ -117,7 +117,8 @@ def main():
         im = Image.open(os.path.join(fr_dir, '%06d.png' % n)).convert('RGB')
         return np.asarray(im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS), np.float32)
     caps = build_captions(script, lines, words, dur); starts = [c['s'] for c in caps]; font = P('fonts', 'Inter-Black.otf')
-    if script.get('language') == 'te': font = subprocess.run(['fc-match', '-f', '%{file}', 'Noto Sans Telugu:bold'], capture_output=True, text=True, check=True).stdout
+    fam = dict(te='Telugu', hi='Devanagari', mr='Devanagari', ta='Tamil', kn='Kannada', ml='Malayalam', bn='Bengali').get(script.get('language'))
+    if fam: font = subprocess.run(['fc-match', '-f', '%{file}', 'Noto Sans %s:bold' % fam], capture_output=True, text=True, check=True).stdout
     cp = CapPainter(font, W, H); gr = Grade(W, H, theme != 'pop')
     cuts = [(s['at'], TRANS_BY_TYPE.get(s['t'], 'band'), s['k']) for s in shots if s['k'] > 0]
     def src(f):

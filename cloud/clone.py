@@ -64,6 +64,8 @@ def environment(lang):
 
 def generate(lang, texts, emotion):
     """-> {text: wav path}; already generated lines are reused"""
+    if lang in ('es', 'fr'): sys.exit('"My voice" works for English and the Indian languages only.')
+    lang = 'en' if lang == 'en' else 'te'          # 'te' = IndicF5, which covers all the Indian languages here
     out = {t: os.path.join(TMP, 'line-%s.wav' % hashlib.sha1((lang + emotion + t).encode()).hexdigest()[:16]) for t in texts}
     todo = [(t, p) for t, p in out.items() if not os.path.exists(p)]
     if todo:

@@ -13,11 +13,15 @@ on:
       style:      { description: 'Look', type: choice, default: 2d, options: [2d, 3d] }
       quality:    { description: '3D quality', type: choice, default: standard, options: [draft, fast, standard] }
       renderer:   { description: '3D renderer', type: choice, default: auto, options: [auto, gpu, cpu] }
-      language:   { description: 'Language', type: choice, default: english, options: [english, telugu] }
+      language:   { description: 'Language', type: choice, default: english, options: [english, telugu, hindi, tamil, kannada, malayalam, marathi, bengali, spanish, french] }
       model:      { description: 'AI model (optional, needs a specific provider)', type: string, default: '' }
       look3d:     { description: '3D style', type: choice, default: studio, options: [studio, clay, cartoon, neon, glass, lowpoly, paper, chalkboard] }
       emotion:    { description: 'Emotion for My voice', type: choice, default: neutral, options: [neutral, happy, excited, serious] }
       speed:      { description: 'Speed for My voice (0.7-1.4)', type: string, default: '1' }
+      look2d:     { description: '2D style', type: choice, default: auto, options: [auto, neon, comic, chalkboard, synthwave, minimal, paper, cyber, aurora, candy, cinema] }
+      transition: { description: '2D transition', type: choice, default: auto, options: [auto, flash, slide, zoom, spin, circle, wipe, glitch, fade, none] }
+      particles:  { description: '2D effect', type: choice, default: auto, options: [auto, none, confetti, snow, sparks, bubbles, stars, rain, dust, leaves, hearts] }
+      capanim:    { description: '2D caption animation', type: choice, default: auto, options: [auto, pop, slide, bounce, type, wave, karaoke, fade] }
       request_id: { description: 'Set by the web page', type: string, default: manual }
   push:
     branches: [main]
@@ -61,6 +65,10 @@ jobs:
           LANGUAGE_CHOICE: ${{ inputs.language }}
           QUALITY: ${{ inputs.quality }}
           LOOK3D: ${{ inputs.look3d }}
+          LOOK2D: ${{ inputs.look2d }}
+          TRANSITION: ${{ inputs.transition }}
+          PARTICLES: ${{ inputs.particles }}
+          CAPANIM: ${{ inputs.capanim }}
           EMOTION: ${{ inputs.emotion }}
           SPEED: ${{ inputs.speed }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

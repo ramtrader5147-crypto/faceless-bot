@@ -4,6 +4,8 @@ import { W, H, setCtx, ctx, clamp, eo, eio } from './core/lib.js';
 import { T, loadTiming } from './core/timing.js';
 import { buildCaptions, drawCaption, captionList } from './core/captions.js';
 import { buildShots } from './shots.js';
+import { setLook, enterShot, exitCut, drawParticles, LOOK } from './core/style.js';
+import { THEMES } from './core/auto.js';
 
 const cv = document.getElementById('cv');
 setCtx(cv.getContext('2d'));
@@ -20,10 +22,13 @@ function draw(t) {
   const drift = 1 + (sh.zoom ?? 0.06) * eio(clamp(lt / d));
   const [cx, cy] = sh.cam || [540, 900];
   ctx.save(); ctx.translate(cx, cy); ctx.scale(punch * drift, punch * drift); ctx.translate(-cx, -cy);
+  enterShot(i, lt, OP._th);
   sh.draw(lt, d, t);
   ctx.restore();
+  drawParticles(t);
+  if (LOOK.pack) LOOK.pack.over(t);
   ctx.globalAlpha = 1; ctx.letterSpacing = '0px';
-  if (i > 0 && lt < 0.12) { ctx.fillStyle = '#FFFFFF'; ctx.globalAlpha = 0.55 * (1 - lt / 0.12); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  exitCut(i, lt, OP._th, cv);
   // fade from / to black on the first and last 0.25 s
   const fade = Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.35));
   if (fade < 1) { ctx.fillStyle = '#000'; ctx.globalAlpha = 1 - fade; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -35,6 +40,9 @@ function draw(t) {
     await document.fonts.load('900 100px Inter');
     const script = await (await fetch('script.json', { cache: 'no-store' })).json();
     await loadTiming();
+    const pack = setLook(script);
+    if (pack) { THEMES._style = pack.theme; script.theme = '_style'; }
+    OP._th = THEMES[script.theme] || THEMES.pop;
     buildCaptions(script);
     const { shots, cues } = buildShots(script);
     shots.sort((a, b) => a.at - b.at);

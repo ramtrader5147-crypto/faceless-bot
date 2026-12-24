@@ -4,6 +4,7 @@
 // A chunk appears 0.05 s before its first word and stays until the next chunk (or shortly after the line ends).
 import { ctx, C, clamp, lerp, seg, eob } from './lib.js';
 import { T, lineWords } from './timing.js';
+import { LOOK } from './style.js';
 
 export const CAP = { y: 1400, size: 150, maxW: 900 };
 let caps = [];
@@ -53,15 +54,32 @@ export function drawCaption(t) {
     lines = best.l;
   }
   const fit = Math.min(1, CAP.maxW / Math.max(...lines.map(width)));
-  const sc = (lt < 0.2 ? lerp(0.65, 1, eob(seg(lt, 0, 0.2))) : 1) * fit;
-  ctx.save(); ctx.translate(540, CAP.y); ctx.scale(sc, sc);
+  const anim = LOOK.capanim, col = LOOK.pack ? LOOK.pack.cap : { fill: C.white, hi: C.yellow, stroke: C.ink };
+  const k = seg(lt, 0, 0.22);
+  const sc = (anim === 'pop' ? lerp(0.65, 1, eob(k)) : 1) * fit;
+  const dy = anim === 'slide' ? (1 - eob(k)) * 140 : 0;
+  ctx.save(); ctx.translate(540, CAP.y + dy); ctx.scale(sc, sc);
+  if (anim === 'fade' || anim === 'slide') ctx.globalAlpha = k;
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
   const lh = size, y0 = -(lines.length - 1) * lh / 2;
+  const active = Math.min(c.words.length - 1, Math.floor(lt / Math.max(0.2, (c.e - c.s) * 0.9) * c.words.length));
+  let n = 0;
   lines.forEach((ln, li) => {
     let x = -width(ln) / 2; const y = y0 + li * lh;
+    if (col.box) { ctx.fillStyle = col.box; ctx.beginPath(); ctx.roundRect(x - 36, y - size * 0.56, width(ln) + 72, size * 1.1, 28); ctx.fill(); }
     for (const w of ln) {
-      ctx.lineWidth = 30; ctx.strokeStyle = C.ink; ctx.strokeText(w.txt, x, y + 10); ctx.strokeText(w.txt, x, y);
-      ctx.fillStyle = w.hi ? C.yellow : C.white; ctx.fillText(w.txt, x, y); x += w.w + sp;
+      const idx = n++;
+      let yy = y, s = 1;
+      if (anim === 'bounce') { const b = seg(lt, idx * 0.07, idx * 0.07 + 0.3); if (b <= 0) { x += w.w + sp; continue; } yy = y - (1 - eob(b)) * 110; }
+      if (anim === 'type' && lt < idx * 0.16) { x += w.w + sp; continue; }
+      if (anim === 'wave') yy = y + Math.sin(t * 7 + idx * 1.1) * 14;
+      const hi = anim === 'karaoke' ? idx === active : w.hi;
+      if (anim === 'karaoke' && hi) s = 1.08;
+      ctx.save(); ctx.translate(x + w.w / 2, yy); ctx.scale(s, s); const lx = -w.w / 2;
+      if (col.glow) { ctx.shadowColor = col.glow; ctx.shadowBlur = 36; }
+      if (col.stroke) { ctx.lineWidth = 30; ctx.strokeStyle = col.stroke; ctx.strokeText(w.txt, lx, 10); ctx.strokeText(w.txt, lx, 0); }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = hi ? col.hi : col.fill; ctx.fillText(w.txt, lx, 0); ctx.restore(); x += w.w + sp;
     }
   });
   ctx.letterSpacing = '0px'; ctx.restore();

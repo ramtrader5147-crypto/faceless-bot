@@ -61,7 +61,7 @@ def parse_pasted(text):
             s = [x.strip() for x in j['sentences'] if isinstance(x, str) and x.strip()]
             if s: return s, str(j.get('title') or ''), [str(h).lstrip('#') for h in j.get('hashtags', [])][:6]
         except (ValueError, KeyError, TypeError): pass
-    return [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', text) if s.strip()], '', []
+    return [s.strip() for s in re.split(r'(?<=[.!?।॥])\s+|\n+', text) if s.strip()], '', []
 
 def load(): return json.load(open(STATE, encoding='utf-8'))
 def save(st):
@@ -86,27 +86,32 @@ def stage_script():
     if cloned: del opts['voice']
     if env('STYLE') == '3d' and look in ('neon', 'chalkboard') and opts.get('theme') not in ('noir', 'sunset'): opts['theme'] = 'noir'
     job = dict(id='cloud', prompt=topic or 'My script', opts=opts)
-    te = env('LANGUAGE_CHOICE') == 'telugu'
+    lang = env('LANGUAGE_CHOICE') if env('LANGUAGE_CHOICE') in telugu.LANGS else ''     # '' = English
+    te = bool(lang)
     info = None
     if pasted:
         sents, title, tags = parse_pasted(pasted)
         if not sents: sys.exit('The pasted script has no sentences.')
         info = dict(title=title or topic or sents[0][:60], sentences=sents, hashtags=tags, sources=[], how='your script')
     else:
-        info = write_with_ai(topic, seconds, telugu.PROMPT if te else None)
+        info = write_with_ai(topic, seconds, telugu.prompt(lang) if te else None)
     if info is None and te:
-        sys.exit('No AI could write the Telugu script. Check the API key secrets, or paste a Telugu script.')
+        sys.exit('No AI could write the %s script. Check the API key secrets, or paste your own script.' % telugu.LANGS[lang][1])
     if info is None:
         warn('No AI script available, using Wikipedia facts instead.')
         info = scriptgen.wiki_script(topic, seconds); info['how'] = 'wikipedia'
     voice = opts.get('voice') or cfg.get('voice', 'am_michael')
     if te:
-        voice = voice if voice in telugu.VOICES else telugu.VOICES[0]
-        script = telugu.plan(info['title'], info['sentences'], info.get('icons') or [], voice, opts.get('theme'))
+        code, voices = telugu.LANGS[lang][0], telugu.LANGS[lang][4]
+        voice = voice if voice in voices else voices[0]
+        script = telugu.plan(info['title'], info['sentences'], info.get('icons') or [], voice, opts.get('theme'), code)
     else:
-        voice = voice if not voice.startswith('te-') else 'am_michael'
+        voice = 'am_michael' if voice.endswith('Neural') else voice
         script = bot.director.direct(info['title'], info['sentences'], voice=voice, theme=opts.get('theme'), sources=info['sources'])
     script['look3d'] = look
+    if env('STYLE', '2d') == '2d':
+        for k, name in (('look2d', 'LOOK2D'), ('transition', 'TRANSITION'), ('particles', 'PARTICLES'), ('capanim', 'CAPANIM')):
+            script[k] = env(name, 'auto')
     os.makedirs(bot.WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'build.log'), 'a', encoding='utf-8') as log:
         proj = bot.build_project(job, script, log)
@@ -115,10 +120,10 @@ def stage_script():
     print('\nTITLE: %s  (script by %s)' % (info['title'], info['how']))
     for s in info['sentences']: print('  ' + s)
 
-def is_te(st): return st['script'].get('language') == 'te'
+def is_te(st): return bool(st['script'].get('language'))     # any non-English language
 def stage_voice():
     st = load()
-    if st.get('clone'): clone.voice(st['proj'], 'te' if is_te(st) else 'en', **st['clone'])
+    if st.get('clone'): clone.voice(st['proj'], st['script'].get('language') or 'en', **st['clone'])
     elif is_te(st): telugu.voice(st['proj'])
     else: step(st, sys.executable, skill('voice.py'), '.')
 def stage_timing():

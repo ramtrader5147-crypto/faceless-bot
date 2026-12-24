@@ -3,6 +3,7 @@
 // `v` is the line's "vis" object written by the director (scripts/director.py), so no per-video code is needed.
 import { ctx, C, W, H, clamp, lerp, seg, eo, eio, eob, rnd, TAU, rr, circle, ell, line, fillAll, bigText } from './lib.js';
 import * as K from './kit.js';
+import { LOOK } from './style.js';
 
 export const THEMES = {
   pop: { bg: '#F4F1EA', bg2: '#E4DCCB', text: '#1A1A1E', acc: '#FFD43B', acc2: '#3A7BD5', card: '#FFFFFF', dark: false },
@@ -13,6 +14,7 @@ export const THEMES = {
 // ───────── backgrounds ─────────
 /** flat bg + a few big soft shapes drifting (flat tones only). variant changes the layout so cuts feel different */
 export function backdrop(th, t, variant = 0) {
+  if (LOOK.pack) { LOOK.pack.back(t, variant); return; }
   fillAll(th.bg);
   ctx.save(); ctx.globalAlpha = th.dark ? 0.55 : 0.8;
   for (let k = 0; k < 4; k++) {

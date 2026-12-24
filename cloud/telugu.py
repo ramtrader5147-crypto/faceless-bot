@@ -4,18 +4,30 @@ edge-tts gives the time of every word, so no Whisper is needed. 3D scenes carry 
 import asyncio, json, os, random, re, subprocess, wave
 import director
 
-VOICES = ('te-IN-MohanNeural', 'te-IN-ShrutiNeural')
+# code, language name, how to write it, font (for 3D captions), male voice, female voice
+LANGS = {n.lower(): (c, n, how, font, (m, f)) for c, n, how, font, m, f in (
+    ('te', 'Telugu', 'Telugu script', 'Noto Sans Telugu', 'te-IN-MohanNeural', 'te-IN-ShrutiNeural'),
+    ('hi', 'Hindi', 'Devanagari script', 'Noto Sans Devanagari', 'hi-IN-MadhurNeural', 'hi-IN-SwaraNeural'),
+    ('ta', 'Tamil', 'Tamil script', 'Noto Sans Tamil', 'ta-IN-ValluvarNeural', 'ta-IN-PallaviNeural'),
+    ('kn', 'Kannada', 'Kannada script', 'Noto Sans Kannada', 'kn-IN-GaganNeural', 'kn-IN-SapnaNeural'),
+    ('ml', 'Malayalam', 'Malayalam script', 'Noto Sans Malayalam', 'ml-IN-MidhunNeural', 'ml-IN-SobhanaNeural'),
+    ('mr', 'Marathi', 'Devanagari script', 'Noto Sans Devanagari', 'mr-IN-ManoharNeural', 'mr-IN-AarohiNeural'),
+    ('bn', 'Bengali', 'Bengali script', 'Noto Sans Bengali', 'bn-IN-BashkarNeural', 'bn-IN-TanishaaNeural'),
+    ('es', 'Spanish', 'Spanish', 'Noto Sans', 'es-ES-AlvaroNeural', 'es-ES-ElviraNeural'),
+    ('fr', 'French', 'French', 'Noto Sans', 'fr-FR-HenriNeural', 'fr-FR-DeniseNeural'))}
 ICONS = [name for name, _ in director.ICONS]
 
-PROMPT = """You write narration for a faceless YouTube Short in TELUGU. Topic: "{topic}".
-Write {n} short spoken sentences in natural, everyday Telugu, in Telugu script (about {secs} seconds when read aloud).
-Sentence 1 is a hook. Then concrete TRUE facts, one idea per sentence, one surprising twist, and a last sentence that loops back to the hook.
-Write numbers as digits. No emojis or stage directions.
-For each sentence also pick one picture name from this list: """ + ', '.join(ICONS) + """
-Return ONLY JSON: {{"title": "short Telugu title", "hashtags": ["tag1","tag2","tag3"], "sentences": ["..."], "icons": ["one name per sentence"]}}"""
+def prompt(lang):
+    name, how = LANGS[lang][1], LANGS[lang][2]
+    return ('You write narration for a faceless YouTube Short in ' + name.upper() + '. Topic: "{topic}".\n'
+            'Write {n} short spoken sentences in natural, everyday ' + name + ', in ' + how + ' (about {secs} seconds when read aloud).\n'
+            'Sentence 1 is a hook. Then concrete TRUE facts, one idea per sentence, one surprising twist, and a last sentence that loops back to the hook.\n'
+            'Write numbers as digits. No emojis or stage directions.\n'
+            'For each sentence also pick one picture name from this list: ' + ', '.join(ICONS) + '\n'
+            'Return ONLY JSON: {{"title": "short ' + name + ' title", "hashtags": ["tag1","tag2","tag3"], "sentences": ["..."], "icons": ["one name per sentence"]}}')
 
 
-def plan(title, sentences, icons, voice, theme=None):
+def plan(title, sentences, icons, voice, theme=None, code='te'):
     lines, last = [], None
     for i, s in enumerate(sentences):
         s = re.sub(r'\s+', ' ', s.replace('*', '').replace('|', ' ')).strip()
@@ -30,7 +42,7 @@ def plan(title, sentences, icons, voice, theme=None):
         w = s.split()
         caps = ' | '.join(' '.join(w[k:k + 2]) for k in range(0, len(w), 2))
         lines.append(dict(text=s, caps=caps, vis=vis))
-    return dict(title=title, language='te', voice=voice, speed=1.0, lead=0.4, outro=0.9, gap=0.28, music='bed',
+    return dict(title=title, language=code, voice=voice, speed=1.0, lead=0.4, outro=0.9, gap=0.28, music='bed',
                 theme=theme or random.choice(['pop', 'noir', 'sunset']), sources=[], lines=lines)
 
 
