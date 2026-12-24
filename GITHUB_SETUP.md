@@ -64,3 +64,6 @@ Never upload voice samples to this repository (it is public). Only clone your ow
 
 ## 3D styles and speed
 Styles: studio, clay, cartoon, neon, glass, low-poly, paper, chalkboard. **Fast GPU** quality renders 720p and upscales.
+
+## Storage
+Every new video is also saved to the repository's **Releases** in full quality and stays there. The watch page plays the newest 10.

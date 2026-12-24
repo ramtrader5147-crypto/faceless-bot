@@ -191,16 +191,20 @@ def stage_package():
     st = load(); info = st['info']
     vid = os.path.join(st['proj'], 'renders', 'video.mp4')
     dur = bot.verify(vid)
-    fit_size(vid, dur)
     now = datetime.datetime.now(datetime.timezone.utc)
     vid_id = '%s-%s' % (now.strftime('%Y%m%d-%H%M%S'), env('GITHUB_RUN_ID', 'local'))
     dest = os.path.join(OUT, 'video', vid_id); os.makedirs(dest, exist_ok=True)
+    full = os.path.join(OUT, 'release', vid_id + '.mp4'); os.makedirs(os.path.dirname(full), exist_ok=True)
+    shutil.copy(vid, full)                  # full quality, stored in GitHub Releases
+    fit_size(vid, dur)                      # smaller copy that the watch page can play
     shutil.copy(vid, os.path.join(dest, 'video.mp4'))
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', '1.2', '-i', vid, '-frames:v', '1', '-q:v', '3', os.path.join(dest, 'cover.jpg')], check=True)
     desc = ' '.join(l['text'] for l in st['script']['lines'])
     tags = ' '.join('#' + t for t in dict.fromkeys([t.lower() for t in info.get('hashtags') or ['facts']] + ['shorts']))
     meta = dict(id=vid_id, title=info['title'], seconds=round(dur, 1), by=info['how'], created=now.isoformat(timespec='seconds'),
                 post='%s\n\n%s\n\n%s' % (info['title'], desc[:300], tags) + credits(st['proj']), sentences=info['sentences'])
+    if env('GITHUB_REPOSITORY'):
+        meta['full'] = 'https://github.com/%s/releases/download/video-%s/%s.mp4' % (env('GITHUB_REPOSITORY'), vid_id, vid_id)
     json.dump(meta, open(os.path.join(dest, 'meta.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print('Packaged', vid_id, '(%ss)' % meta['seconds'])
 

@@ -173,6 +173,7 @@ jobs:
       - name: Check and package
         run: python cloud/run.py package
       - name: Save video
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: bash cloud/publish.sh
       - uses: actions/upload-artifact@v7
         with: { name: video, path: cloud_out/video }

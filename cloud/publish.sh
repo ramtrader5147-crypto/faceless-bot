@@ -4,6 +4,14 @@ set -euo pipefail
 KEEP=${KEEP:-10}
 SRC="$PWD/cloud_out/video"
 URL=$(git remote get-url origin)
+
+# keep every video in full quality in GitHub Releases (the watch page only keeps the newest few)
+for f in "$PWD"/cloud_out/release/*.mp4; do
+  [ -e "$f" ] || continue
+  id=$(basename "$f" .mp4)
+  gh release create "video-$id" "$f" --title "Video $id" --notes "Full quality video" --latest=false \
+    || echo "::warning::Could not save the full-quality copy to Releases"
+done
 for attempt in 1 2 3 4 5; do
   rm -rf .store
   if git fetch -q --depth 1 origin videos 2>/dev/null; then

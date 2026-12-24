@@ -395,7 +395,8 @@ function draw() {
     const vid = el('video', {controls:true, preload:'none', playsInline:true, poster:base+'cover.jpg', src:base+'video.mp4'});
     const cp = el('button', {type:'button', className:'btn', textContent:'Copy caption'}); cp.onclick = () => navigator.clipboard.writeText(v.post).then(() => say('Caption copied.'));
     const dl = el('a', {className:'btn', href:base+'video.mp4', download:v.id+'.mp4', textContent:'Download'});
-    return el('div', {className:'vid'}, vid, el('b', {textContent:v.title}), el('div', {className:'mu', textContent:`${v.seconds}s`}), el('div', {className:'row'}, dl, cp));
+    const hd = v.full && v.full.startsWith('https://github.com/') ? el('a', {className:'btn', href:v.full, textContent:'Full quality', rel:'noopener'}) : '';
+    return el('div', {className:'vid'}, vid, el('b', {textContent:v.title}), el('div', {className:'mu', textContent:`${v.seconds}s`}), el('div', {className:'row'}, dl, hd, cp));
   }));
 }
 $('search').oninput = draw;
