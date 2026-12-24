@@ -17,7 +17,7 @@ jobs:
           edge-tts --voice en-US-GuyNeural -f ref/neutral.txt --write-media ref/neutral.mp3
       - name: Clone English
         run: |
-          VOICE_DIR=$PWD/ref PYTHONPATH=cloud python -c "
+          VOICE_DIR=$PWD/ref PYTHONPATH=cloud:bot python -c "
           import clone, time, wave
           t=time.time(); out=clone.generate('en', ['Stars are very far away from us.', 'Their light takes years to arrive.'], 'excited')
           for k,v in out.items():
@@ -33,7 +33,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: Install the Telugu cloning model code
         run: |
-          PYTHONPATH=cloud python -c "
+          PYTHONPATH=cloud:bot python -c "
           import clone, subprocess
           py=clone.environment('te')
           subprocess.run([py,'-c','import torch, transformers, soundfile, f5_tts; from transformers import AutoModel; print(\"INSTALL OK\")'],check=True)
