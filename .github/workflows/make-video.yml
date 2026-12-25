@@ -24,7 +24,7 @@ on:
       capanim:    { description: '2D caption animation', type: choice, default: auto, options: [auto, pop, slide, bounce, type, wave, karaoke, fade] }
       explain_style: { description: 'Explainer scene style', type: choice, default: village, options: [village, neon, studio, desert, classroom, space, ocean, snow, blueprint, festival] }
       render_style: { description: "Art style (3D Explainer)", type: choice, default: standard, options: [standard, cartoon, anime, pixel, clay, comic, sketch, neonglow, lowpoly, retro, noir] }
-      character:  { description: 'Explainer character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher, toonboy, toongirl, chibi, superhero, astronaut, doctor, grandpa, grandma, alien, panda, cat, robot, goldrobot] }
+      character:  { description: 'Explainer character', type: choice, default: real_man, options: [real_man, real_woman, real_business, real_businesswoman, real_doctor, real_police, real_teacher, real_uncle, real_boy, real_girl, man, woman, kid, business, farmer, teacher, toonboy, toongirl, chibi, superhero, astronaut, doctor, grandpa, grandma, alien, panda, cat, robot, goldrobot] }
       brand:      { description: 'Channel name on the video', type: string, default: Promptioo }
       request_id: { description: 'Set by the web page', type: string, default: manual }
   push:

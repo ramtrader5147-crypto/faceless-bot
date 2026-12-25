@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { BUILDERS } from './sets.js';
 import { ART, dress, paint } from './art.js';
+import { load, tick } from './people.js';
 
 const W = 1080, H = 1920, GAP = 26;
 const out = document.getElementById('out'), g = out.getContext('2d');
@@ -90,6 +91,7 @@ window.draw = (t) => {
   const sc = S.scenes[i], st = stations[i], lt = t - sc.at, dur = sc.until - sc.at;
   stations.forEach((s, k) => { s.group.visible = Math.abs(k - i) <= 1; });
   st.update(lt, dur, t);
+  tick(lt, t);
   const fly = eio(lt / 1.0), from = i ? stations[i - 1] : st;
   const pose = (s, p) => ({ pos: new THREE.Vector3(Math.sin(-0.25 + 0.5 * p) * s.dist, s.height, Math.cos(-0.25 + 0.5 * p) * s.dist * (1 - 0.08 * p)).add(s.origin), look: new THREE.Vector3(0, s.look, 0).add(s.origin) });
   const a = pose(from, 1), b = pose(st, lt / dur), pos = a.pos.lerp(b.pos, i ? fly : 1), look = a.look.lerp(b.look, i ? fly : 1);
@@ -113,6 +115,7 @@ window.frame = (t) => { window.draw(t); return out.toDataURL('image/jpeg', 0.92)
     { const c = sky.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 512); LOOKS_.sky.forEach((col, i) => gr.addColorStop(i / 2, col)); c.fillStyle = gr; c.fillRect(0, 0, 4, 512); scene.background.needsUpdate = true; }
     ground.material.color.setHex(LOOKS_.ground); sun.intensity = LOOKS_.sun; hemi.intensity = LOOKS_.hemi;
     await document.fonts.load('900 60px Inter'); await document.fonts.load('900 60px "Noto Sans Telugu"', 'తె');
+    await load(THREE, S.character);
     stations = S.scenes.map((sc, i) => { const group = new THREE.Group(); group.position.x = i * GAP; scene.add(group);
       const made = (BUILDERS[sc.set] || BUILDERS.presenter)(THREE, group, sc, { style: S.style, character: S.character }); return { dist: 23, height: 7.4, look: 3.1, ...made, group, origin: group.position }; });
     dress(THREE, scene, [...stations.map((s) => s.group), ground], art);

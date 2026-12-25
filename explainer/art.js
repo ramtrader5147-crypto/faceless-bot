@@ -40,6 +40,25 @@ function lumpy(g, k) {
   c.computeVertexNormals(); return c;
 }
 
+const toon = (T, o, ramp) => new T.MeshToonMaterial({ color: o.color, map: o.map, emissive: o.emissive, emissiveIntensity: o.emissiveIntensity, transparent: o.transparent, alphaTest: o.alphaTest, opacity: o.opacity, depthWrite: o.depthWrite, side: o.side, gradientMap: ramp });
+function outline(T, colour, push) {
+  const line = new T.MeshBasicMaterial({ color: colour, side: T.BackSide });
+  line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${push.toFixed(5)};`); };
+  line.customProgramCacheKey = () => `line${colour}_${push.toFixed(5)}`;
+  return line;
+}
+// Animated people share one skeleton with their outline. Model units differ, so size the line in world units.
+function skinned(T, m, art, ramp) {
+  if (ramp) m.material = toon(T, m.material, ramp);
+  if (!art.line) return;
+  // model units per world unit: longest side of the raw mesh against the person's height on screen
+  m.updateWorldMatrix(true, false); m.geometry.computeBoundingBox();
+  const raw = m.geometry.boundingBox.getSize(new T.Vector3()), seen = new T.Box3().setFromObject(m, true).getSize(new T.Vector3());
+  const unit = Math.max(raw.x, raw.y, raw.z) / Math.max(seen.x, seen.y, seen.z);
+  const o = new T.SkinnedMesh(m.geometry, outline(T, art.line[0], art.line[1] * 0.45 * unit)); o.bind(m.skeleton, m.bindMatrix); o.frustumCulled = false;
+  o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); m.parent.add(o);
+}
+
 // Swap materials and add outlines. Call once, after every set has been built.
 export function dress(THREE, scene, groups, art) {
   T = THREE;
@@ -54,9 +73,10 @@ export function dress(THREE, scene, groups, art) {
     const meshes = []; group.traverse((o) => { if (o.isMesh) meshes.push(o); });
     for (const m of meshes) {
       const old = m.material; if (Array.isArray(old)) continue;
+      if (m.isSkinnedMesh) { skinned(THREE, m, art, ramp); continue; }
       if (art.facet) m.geometry = facet(THREE, m.geometry);
       if (art.lumpy && m.geometry.type !== 'PlaneGeometry') m.geometry = lumpy(m.geometry, art.lumpy);
-      if (ramp && old.isMeshStandardMaterial) m.material = new THREE.MeshToonMaterial({ color: old.color, map: old.map, emissive: old.emissive, emissiveIntensity: old.emissiveIntensity, transparent: old.transparent, opacity: old.opacity, depthWrite: old.depthWrite, side: old.side, gradientMap: ramp });
+      if (ramp && old.isMeshStandardMaterial) m.material = toon(THREE, old, ramp);
       else if (art.gloss !== undefined && old.isMeshStandardMaterial) { old.roughness = art.gloss; old.metalness = art.gloss === 1 ? 0 : old.metalness; }
       if (art.flat && m.material.flatShading === false) { m.material.flatShading = true; m.material.needsUpdate = true; }
       m.geometry.computeBoundingSphere();

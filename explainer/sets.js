@@ -1,3 +1,4 @@
+import { actor, ready } from './people.js';
 // Reusable 3D sets. Each builder fills a group and returns { update(lt, dur, t), labels: [[position, text]], dist, height, look }.
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const back = (t) => { t = clamp(t); return 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2; };
@@ -48,6 +49,7 @@ function robot(x, z, L) {
 }
 function person(x, z, shirtColour = 0x2F6FE0) {
   const L = LOOK; if (L.robot) return robot(x, z, L);
+  if (ready()) return actor(G, x, z);
   const shirt = L.shirt ?? shirtColour, skin = L.skin ?? 0xD69A70, hc = L.hairColour ?? 0x2B1D16, p = group(x, 0, z); p.scale.setScalar(L.scale || 1);
   const soft = L.toon ? { roughness: 0.38 } : {};
   for (const s of [-0.28, 0.28]) { cyl(0.2, 1.3, L.legs, [s, 0.65, 0], p); if (L.toon) add(new T.SphereGeometry(0.27, 20, 14), 0x2A2A33, [s, 0.14, 0.12], p, soft).scale.set(1, 0.65, 1.4); }
