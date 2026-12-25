@@ -6,7 +6,7 @@ on:
       prompt:    { description: 'Topic (AI writes and plans it)', type: string }
       script:    { description: 'Or your own script', type: string }
       style:     { description: 'Video style', type: choice, default: village, options: [village, neon, studio, desert, classroom, space, ocean, snow, blueprint, festival] }
-      character: { description: 'Character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher] }
+      character: { description: 'Character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher, toonboy, toongirl, chibi, superhero, astronaut, doctor, grandpa, grandma, alien, panda, cat, robot, goldrobot] }
       language:  { description: 'Language', type: choice, default: telugu, options: [telugu, english, hindi, tamil, kannada, malayalam, marathi, bengali, spanish, french] }
       voice:     { description: 'Voice', type: choice, default: male, options: [male, female, clone] }
       length:    { description: 'Length in seconds (15-300)', type: string, default: '60' }

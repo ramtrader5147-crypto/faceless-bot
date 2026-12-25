@@ -14,25 +14,79 @@ const coin = (p, parent) => cyl(0.55, 0.16, 0xF4B829, p, parent, { metalness: 0.
 function stack(x, z, n, color) { const s = group(x, 0, z), list = []; for (let i = 0; i < n; i++) { const c = coin([0, 0.1 + i * 0.19, 0], s); if (color) c.material.color.set(color); list.push(c); }
   return (k) => list.forEach((c, i) => { const q = clamp(k * n - i); c.visible = q > 0; c.position.y = 0.1 + i * 0.19 + (1 - q) * 3; }); }
 export const LOOKS = {
-  man: { shirt: null, legs: 0x27304A, hair: 'short' }, woman: { shirt: 0xD6336C, legs: 0x8E2457, hair: 'long', skirt: true }, kid: { shirt: 0xFF8A3D, legs: 0x2F6FE0, hair: 'short', scale: 0.74 },
+  man: { legs: 0x27304A, hair: 'short' }, woman: { shirt: 0xD6336C, legs: 0x8E2457, hair: 'long', skirt: true }, kid: { shirt: 0xFF8A3D, legs: 0x2F6FE0, hair: 'short', scale: 0.74 },
   business: { shirt: 0x2B3350, legs: 0x1C2238, hair: 'short', tie: true }, farmer: { shirt: 0xF4F1E8, legs: 0xE8E2D0, hair: 'turban', skirt: true }, teacher: { shirt: 0x2E7D6B, legs: 0x39435A, hair: 'bun', glasses: true },
+  // 3D cartoon: big head, big shiny eyes, glossy skin
+  toonboy: { shirt: 0x1FA2FF, legs: 0x23395D, hair: 'quiff', toon: true, head: 1.42, eye: 0x2E86DE, skin: 0xF2B48C },
+  toongirl: { shirt: 0xFF5FA2, legs: 0x7B3FA0, hair: 'pigtails', skirt: true, toon: true, head: 1.42, eye: 0x7A4A24, skin: 0xF2B48C },
+  chibi: { shirt: 0xFFC12E, legs: 0x3A6FD8, hair: 'short', toon: true, head: 1.75, eye: 0x1F9D6B, skin: 0xF6C29A, scale: 0.82 },
+  superhero: { shirt: 0x1E49C9, legs: 0x16327F, hair: 'quiff', toon: true, head: 1.2, eye: 0x2E86DE, cape: 0xD7263D, mask: true },
+  astronaut: { shirt: 0xEDEFF3, legs: 0xD5D9E0, helmet: true, pack: true, toon: true, head: 1.2, eye: 0x3B2A1A },
+  doctor: { shirt: 0xF7F9FC, legs: 0x39435A, hair: 'bun', glasses: true, steth: true },
+  grandpa: { shirt: 0x8D6E4A, legs: 0x4A4036, hair: 'bald', glasses: true, beard: 0xE8E8E8, toon: true, head: 1.2, eye: 0x4A3A2A },
+  grandma: { shirt: 0x7E57C2, legs: 0x5E3B9A, hair: 'bun', hairColour: 0xD9D9DE, glasses: true, skirt: true, toon: true, head: 1.22, eye: 0x4A3A2A },
+  alien: { shirt: 0x5E35B1, legs: 0x3B2180, hair: 'none', toon: true, head: 1.45, eye: 0x101018, skin: 0x8BE05A, antennae: true },
+  panda: { shirt: 0x22242C, legs: 0x22242C, hair: 'none', toon: true, head: 1.55, eye: 0x101018, skin: 0xF6F6F2, ears: 0x1A1B20, patches: 0x1A1B20 },
+  cat: { shirt: 0xF29A38, legs: 0xD9801F, hair: 'none', toon: true, head: 1.45, eye: 0x2F9E44, skin: 0xF7A94B, catEars: true, whiskers: true },
+  robot: { robot: true, main: 0xDDE3EC, trim: 0x3A7BFF, glow: 0x35F0FF },
+  goldrobot: { robot: true, main: 0xF4B829, trim: 0x3A2E22, glow: 0xFF5A36 },
 };
 let LOOK = LOOKS.man;
+const glowing = (m, c, k = 0.9) => { m.material.emissive.set(c); m.material.emissiveIntensity = k; return m; };
+const waving = (p, arms) => ({ p, arms, wave: (t) => { arms[1].rotation.z = 2.3 + Math.sin(t * 7) * 0.25; } });
+function robot(x, z, L) {
+  const p = group(x, 0, z), metal = { metalness: 0.55, roughness: 0.28 };
+  for (const s of [-0.34, 0.34]) { cyl(0.16, 1.1, 0x555C6B, [s, 0.75, 0], p, metal); add(new T.CapsuleGeometry(0.2, 0.28, 6, 12), L.trim, [s, 0.2, 0.08], p, metal).rotation.x = Math.PI / 2; }
+  add(new T.BoxGeometry(1.35, 1.45, 0.95), L.main, [0, 2.0, 0], p, metal); box(0.9, 0.62, 0.06, 0x1C2238, [0, 2.15, 0.5], p);
+  [0, 1, 2].forEach((i) => glowing(ball(0.085, L.glow, [-0.24 + i * 0.24, 2.15, 0.55], p), L.glow));
+  cyl(0.2, 0.25, 0x555C6B, [0, 2.85, 0], p, metal);
+  const head = group(0, 3.55, 0, p); add(new T.BoxGeometry(1.45, 1.05, 1.05), L.main, [0, 0, 0], head, metal); box(1.15, 0.68, 0.08, 0x10142A, [0, 0.02, 0.53], head);
+  for (const s of [-0.27, 0.27]) { glowing(ball(0.15, L.glow, [s, 0.08, 0.56], head), L.glow).scale.set(1, 1.15, 0.5); cyl(0.2, 0.18, L.trim, [s * 2.85, 0, 0], head, metal).rotation.z = Math.PI / 2; }
+  glowing(box(0.4, 0.07, 0.05, L.glow, [0, -0.2, 0.58], head), L.glow); cyl(0.04, 0.45, 0x555C6B, [0, 0.72, 0], head); glowing(ball(0.13, 0xFF4D5E, [0, 1.0, 0], head), 0xFF4D5E);
+  const arms = [-1, 1].map((s) => { const a = group(s * 0.86, 2.55, 0, p); ball(0.22, L.trim, [0, 0, 0], a); cyl(0.13, 0.9, 0x555C6B, [0, -0.55, 0], a, metal); add(new T.TorusGeometry(0.19, 0.08, 10, 24, Math.PI * 1.5), L.main, [0, -1.15, 0], a, metal); a.rotation.z = s * 0.3; return a; });
+  return waving(p, arms);
+}
 function person(x, z, shirtColour = 0x2F6FE0) {
-  const L = LOOK, shirt = L.shirt ?? shirtColour, p = group(x, 0, z); p.scale.setScalar(L.scale || 1);
-  for (const s of [-0.28, 0.28]) cyl(0.2, 1.3, L.legs, [s, 0.65, 0], p);
+  const L = LOOK; if (L.robot) return robot(x, z, L);
+  const shirt = L.shirt ?? shirtColour, skin = L.skin ?? 0xD69A70, hc = L.hairColour ?? 0x2B1D16, p = group(x, 0, z); p.scale.setScalar(L.scale || 1);
+  const soft = L.toon ? { roughness: 0.38 } : {};
+  for (const s of [-0.28, 0.28]) { cyl(0.2, 1.3, L.legs, [s, 0.65, 0], p); if (L.toon) add(new T.SphereGeometry(0.27, 20, 14), 0x2A2A33, [s, 0.14, 0.12], p, soft).scale.set(1, 0.65, 1.4); }
   if (L.skirt) cyl(0.42, 1.15, L.legs, [0, 1.15, 0], p, {}, 32, 0.72);
-  add(new T.CapsuleGeometry(0.6, 0.85, 8, 24), shirt, [0, 2.15, 0], p);
+  add(new T.CapsuleGeometry(0.6, 0.85, 8, 24), shirt, [0, 2.15, 0], p, soft);
   if (L.tie) { box(0.34, 0.62, 0.05, 0xffffff, [0, 2.4, 0.6], p); box(0.14, 0.7, 0.06, 0xC0303F, [0, 2.3, 0.63], p); }
-  const head = group(0, 3.55, 0, p); ball(0.62, 0xD69A70, [0, 0, 0], head);
+  if (L.steth) { add(new T.TorusGeometry(0.34, 0.035, 8, 32, Math.PI), 0x1C2238, [0, 2.55, 0.6], p).rotation.z = Math.PI; ball(0.11, 0xB9C0CC, [0.34, 2.2, 0.62], p); box(0.22, 0.22, 0.05, 0xC0303F, [-0.3, 2.2, 0.6], p); }
+  if (L.cape) { const c = box(1.5, 2.3, 0.08, L.cape, [0, 1.85, -0.68], p); c.rotation.x = 0.16; box(0.42, 0.42, 0.06, 0xFFD43B, [0, 2.35, 0.6], p).rotation.z = Math.PI / 4; }
+  if (L.pack) box(1.0, 1.2, 0.45, 0xB9C0CC, [0, 2.25, -0.75], p);
+  const k = L.head || 1, head = group(0, 3.55 + (k - 1) * 0.45, 0, p); head.scale.setScalar(k); ball(0.62, skin, [0, 0, 0], head).material.roughness = soft.roughness ?? 0.6;
+  const cap = () => add(new T.SphereGeometry(0.66, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), hc, [0, 0.03, -0.02], head);
   if (L.hair === 'turban') { const t = ball(0.66, 0xE4572E, [0, 0.36, -0.04], head); t.scale.set(1.08, 0.62, 1.08); ball(0.2, 0xC73E1D, [0.34, 0.66, 0.1], head); }
-  else add(new T.SphereGeometry(0.66, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), 0x2B1D16, [0, 0.03, -0.02], head);
-  if (L.hair === 'long') { const h = add(new T.CapsuleGeometry(0.5, 0.75, 8, 20), 0x2B1D16, [0, -0.3, -0.34], head); h.scale.set(1.25, 1, 0.6); ball(0.06, 0xC0303F, [0, 0.27, 0.6], head); }
-  if (L.hair === 'bun') { ball(0.32, 0x2B1D16, [0, 0.35, -0.6], head); }
-  for (const s of [-0.21, 0.21]) { ball(0.1, 0xffffff, [s, 0.04, 0.55], head); ball(0.055, 0x1a1a1a, [s, 0.04, 0.64], head); if (L.glasses) add(new T.TorusGeometry(0.17, 0.025, 8, 24), 0x1a1a1a, [s, 0.04, 0.66], head); }
-  add(new T.TorusGeometry(0.17, 0.035, 8, 20, Math.PI), 0x6B2A2A, [0, -0.2, 0.57], head).rotation.z = Math.PI;
-  const arms = [-1, 1].map((s) => { const a = group(s * 0.72, 2.65, 0, p); add(new T.CapsuleGeometry(0.17, 0.9, 6, 12), shirt, [0, -0.5, 0], a); ball(0.2, 0xD69A70, [0, -1.15, 0], a); a.rotation.z = s * 0.28; return a; });
-  return { p, arms, wave: (t) => { arms[1].rotation.z = 2.3 + Math.sin(t * 7) * 0.25; } };
+  else if (L.hair === 'bald') { for (const s of [-0.55, 0.55]) ball(0.19, 0xE8E8E8, [s, 0.02, -0.12], head); }
+  else if (L.hair && L.hair !== 'none') cap();
+  if (L.hair === 'long') { const h = add(new T.CapsuleGeometry(0.5, 0.75, 8, 20), hc, [0, -0.3, -0.34], head); h.scale.set(1.25, 1, 0.6); ball(0.06, 0xC0303F, [0, 0.27, 0.6], head); }
+  if (L.hair === 'bun') ball(0.32, hc, [0, 0.35, -0.6], head);
+  if (L.hair === 'quiff') for (const [a, b, c, r] of [[-0.12, 0.6, 0.22, 0.24], [0.14, 0.66, 0.16, 0.22], [0.36, 0.52, 0.12, 0.17]]) ball(r, hc, [a, b, c], head);
+  if (L.hair === 'pigtails') for (const s of [-1, 1]) { ball(0.27, hc, [s * 0.72, 0.1, -0.12], head); ball(0.2, hc, [s * 0.88, -0.2, -0.12], head); ball(0.09, 0xFFD43B, [s * 0.6, 0.27, 0], head); }
+  if (L.ears) for (const s of [-0.46, 0.46]) ball(0.22, L.ears, [s, 0.5, -0.05], head);
+  if (L.catEars) for (const s of [-1, 1]) { const e = add(new T.ConeGeometry(0.24, 0.46, 4), skin, [s * 0.38, 0.68, 0], head); e.rotation.z = -s * 0.35; }
+  if (L.antennae) for (const s of [-1, 1]) { cyl(0.03, 0.5, skin, [s * 0.25, 0.75, 0], head).rotation.z = -s * 0.35; glowing(ball(0.11, 0xFFE14D, [s * 0.34, 1.0, 0], head), 0xFFC21A, 0.6); }
+  for (const s of [-1, 1]) {
+    const ex = s * (L.toon ? 0.235 : 0.21);
+    if (L.patches) add(new T.SphereGeometry(0.21, 24, 16), L.patches, [ex, 0.03, 0.47], head).scale.set(1, 1.25, 0.6);
+    if (L.mask) add(new T.SphereGeometry(0.22, 24, 16), 0x10142A, [ex, 0.05, 0.47], head).scale.set(1.2, 0.95, 0.55);
+    if (L.toon) {
+      ball(0.165, 0xffffff, [ex, 0.05, 0.52], head).scale.set(1, 1.15, 0.7); ball(0.1, L.eye, [ex, 0.04, 0.61], head).scale.z = 0.5; ball(0.055, 0x0a0a0a, [ex, 0.04, 0.655], head).scale.z = 0.5; glowing(ball(0.028, 0xffffff, [ex + 0.04, 0.09, 0.69], head), 0xffffff);
+      if (!L.patches && !L.mask) add(new T.TorusGeometry(0.13, 0.028, 8, 20, Math.PI * 0.6), L.catEars ? 0xB86A1A : hc, [ex, 0.17, 0.57], head).rotation.z = Math.PI * 0.2;
+      if (!L.antennae) add(new T.SphereGeometry(0.09, 16, 10), 0xF08080, [s * 0.4, -0.15, 0.45], head, { transparent: true, opacity: 0.55 }).scale.z = 0.3;
+    } else { ball(0.1, 0xffffff, [ex, 0.04, 0.55], head); ball(0.055, 0x1a1a1a, [ex, 0.04, 0.64], head); }
+    if (L.glasses) add(new T.TorusGeometry(0.19, 0.025, 8, 24), 0x1a1a1a, [ex, 0.05, 0.69], head);
+    if (L.whiskers) for (const dy of [-0.12, -0.2]) box(0.34, 0.015, 0.015, 0x4A3A2A, [s * 0.42, dy, 0.56], head).rotation.z = s * (dy + 0.16) * 2;
+  }
+  if (L.toon) ball(0.07, L.patches || (L.catEars ? 0xE2708A : skin), [0, -0.09, 0.64], head);
+  add(new T.TorusGeometry(0.15, 0.032, 8, 20, Math.PI), 0x6B2A2A, [0, -0.23, 0.57], head).rotation.z = Math.PI;
+  if (L.beard) { const b = ball(0.33, L.beard, [0, -0.45, 0.36], head); b.scale.set(1.2, 0.85, 0.7); for (const s of [-0.13, 0.13]) ball(0.11, L.beard, [s, -0.17, 0.6], head).scale.set(1.3, 0.6, 0.6); }
+  if (L.helmet) { add(new T.SphereGeometry(0.86, 32, 20), 0xCFEFFF, [0, 0.02, 0.04], head, { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }).castShadow = false; add(new T.TorusGeometry(0.62, 0.09, 10, 40), 0xEDEFF3, [0, -0.58, 0], head).rotation.x = Math.PI / 2; }
+  const arms = [-1, 1].map((s) => { const a = group(s * 0.72, 2.65, 0, p); add(new T.CapsuleGeometry(0.17, 0.9, 6, 12), shirt, [0, -0.5, 0], a, soft); ball(L.toon ? 0.24 : 0.2, skin, [0, -1.15, 0], a); a.rotation.z = s * 0.28; return a; });
+  return waving(p, arms);
 }
 function tree(x, z, s = 1) { const g = group(x, 0, z); g.scale.setScalar(s); cyl(0.22, 1.6, 0x8A5A34, [0, 0.8, 0], g); for (const [a, b, c, r] of [[0, 2.2, 0, 0.95], [-0.6, 1.8, 0.2, 0.65], [0.65, 1.85, -0.1, 0.7]]) ball(r, 0x3E9B4F, [a, b, c], g); return g; }
 const towers = (cols, lit) => { for (let i = 0; i < 7; i++) { const h = 2 + (i * 7 % 5), m = box(1.4, h, 1.4, cols[i % cols.length], [-9 + i * 3, h / 2, -16]); if (lit) { m.material.emissive.set(cols[i % cols.length]); m.material.emissiveIntensity = 0.55; } } };

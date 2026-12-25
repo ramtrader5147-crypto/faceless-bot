@@ -23,7 +23,7 @@ on:
       particles:  { description: '2D effect', type: choice, default: auto, options: [auto, none, confetti, snow, sparks, bubbles, stars, rain, dust, leaves, hearts] }
       capanim:    { description: '2D caption animation', type: choice, default: auto, options: [auto, pop, slide, bounce, type, wave, karaoke, fade] }
       explain_style: { description: 'Explainer scene style', type: choice, default: village, options: [village, neon, studio, desert, classroom, space, ocean, snow, blueprint, festival] }
-      character:  { description: 'Explainer character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher] }
+      character:  { description: 'Explainer character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher, toonboy, toongirl, chibi, superhero, astronaut, doctor, grandpa, grandma, alien, panda, cat, robot, goldrobot] }
       brand:      { description: 'Channel name on the video', type: string, default: Promptioo }
       request_id: { description: 'Set by the web page', type: string, default: manual }
   push:
