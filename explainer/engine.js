@@ -22,13 +22,18 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 300), new THREE.MeshL
 ground.rotation.x = -Math.PI / 2; ground.position.set(120, -0.02, 0); ground.receiveShadow = true; scene.add(ground);
 
 let S, stations = [];
-// five looks: sky gradient, ground, light, accent and dark card colour
+// ten looks: sky gradient, ground, light, accent and dark card colour
 const STYLES = {
   village:   { sky: ['#5FAEE3', '#CBE8F6', '#F6E7CF'], ground: 0x8CC65A, sun: 2.0, hemi: 1.5, acc: '#FFD43B', dark: '#172033' },
   neon:      { sky: ['#07071F', '#1D1052', '#48206E'], ground: 0x14143A, sun: 1.0, hemi: 0.95, acc: '#00E5FF', dark: '#190B3A' },
   studio:    { sky: ['#F7F8FC', '#E8ECF7', '#D6DDF0'], ground: 0xDFE4F0, sun: 1.6, hemi: 1.7, acc: '#FF8A5B', dark: '#22263A' },
   desert:    { sky: ['#4A2C7A', '#F0795A', '#FFD08A'], ground: 0xE3B070, sun: 2.1, hemi: 1.1, acc: '#FFE27A', dark: '#43203B' },
   classroom: { sky: ['#F3E9D2', '#EADCBB', '#DCC99F'], ground: 0xB98F62, sun: 1.7, hemi: 1.4, acc: '#FFE27A', dark: '#1F3F30' },
+  space:     { sky: ['#02030D', '#0B1033', '#232B66'], ground: 0x4A4E6A, sun: 1.8, hemi: 0.9, acc: '#9FE8FF', dark: '#141B45' },
+  ocean:     { sky: ['#0E6BA8', '#0A4F86', '#08335E'], ground: 0xD9C58E, sun: 1.6, hemi: 1.3, acc: '#7CF5D4', dark: '#062A4A' },
+  snow:      { sky: ['#8FB8DE', '#C9DEF0', '#EEF5FB'], ground: 0xF4F8FC, sun: 1.4, hemi: 1.3, acc: '#8EE3FF', dark: '#1E3A5F' },
+  blueprint: { sky: ['#0D3B78', '#125199', '#1B66B5'], ground: 0x114583, sun: 1.6, hemi: 1.4, acc: '#FFE27A', dark: '#082B5C' },
+  festival:  { sky: ['#FF9A8B', '#FFC3A0', '#FFE9B0'], ground: 0xC9784A, sun: 1.8, hemi: 1.3, acc: '#FFE14D', dark: '#6A1B4D' },
 };
 let LOOKS_ = STYLES.village;
 const card = (x, y, w, h, fill, r = 34) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };

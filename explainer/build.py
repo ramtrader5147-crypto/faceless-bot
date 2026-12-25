@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path[:0] = [os.path.join(ROOT, 'cloud'), os.path.join(ROOT, 'bot')]
 import telugu, clone, storyboard
 
-VOICES = dict(english=('am_michael',), **{k: v[4] for k, v in telugu.LANGS.items()})
+VOICES = dict(english=('am_michael', 'af_heart'), **{k: v[4] for k, v in telugu.LANGS.items()})
 
 def env(name, default=''): return os.environ.get(name, '').strip() or default
 
@@ -41,6 +41,7 @@ def main():
         S, ai = storyboard.make(env('PROMPT'), max(15, min(300, int(float(env('LENGTH', '100'))))), language, env('SCRIPT_TEXT'))
         by = 'explainer, ' + ai; S['voice'] = env('VOICE')
     names = VOICES[language]
+    if env('VOICE') in ('male', 'female', 'auto'): os.environ['VOICE'] = names[env('VOICE') == 'female']; S.pop('voice', None)
     S.update(language=language, style=env('EXPLAIN_STYLE', 'village'), character=env('CHARACTER', 'man'), brand=env('BRAND', S.get('brand') or 'Promptioo')[:14])
     if env('VOICE') == 'clone': S['voice'] = 'clone'
     elif S.get('voice') not in names: S['voice'] = env('VOICE') if env('VOICE') in names or (language == 'english' and re.fullmatch(r'[ab][fm]_[a-z]+', env('VOICE'))) else names[0]

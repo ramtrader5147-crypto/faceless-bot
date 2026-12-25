@@ -73,3 +73,5 @@ Every new video is also saved to the repository's **Releases** in full quality a
 
 ## 3D Explainer
 On the page choose **Look > 3D Explainer**, then a scene style, a character and your channel name. The AI plans one scene per idea. For your own voice choose **Voice > My voice** (see *My voice* above).
+
+The explainer has 10 styles. You can also run it from **Actions > Make explainer video > Run workflow**.

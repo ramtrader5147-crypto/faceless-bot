@@ -1,15 +1,23 @@
-name: Make explainer
-run-name: Explainer [${{ inputs.topic }}]
+name: Make explainer video
+run-name: "Explainer: ${{ inputs.prompt || inputs.topic || 'script' }} (${{ inputs.style }})"
 on:
   workflow_dispatch:
     inputs:
-      topic: { description: 'Storyboard file in explainer/topics (without .json)', type: string, default: how-to-be-rich }
+      prompt:    { description: 'Topic (AI writes and plans it)', type: string }
+      script:    { description: 'Or your own script', type: string }
+      style:     { description: 'Video style', type: choice, default: village, options: [village, neon, studio, desert, classroom, space, ocean, snow, blueprint, festival] }
+      character: { description: 'Character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher] }
+      language:  { description: 'Language', type: choice, default: telugu, options: [telugu, english, hindi, tamil, kannada, malayalam, marathi, bengali, spanish, french] }
+      voice:     { description: 'Voice', type: choice, default: male, options: [male, female, clone] }
+      length:    { description: 'Length in seconds (15-300)', type: string, default: '60' }
+      brand:     { description: 'Channel name on the video', type: string, default: Promptioo }
+      topic:     { description: 'Optional: saved storyboard in explainer/topics, e.g. how-to-be-rich', type: string }
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 355
     permissions:
       contents: write
     steps:
@@ -21,13 +29,31 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core >/dev/null
-          pip install -q numpy edge-tts
+          pip install -q numpy scipy kokoro-onnx edge-tts
           npm install --no-save --silent playwright-core@1.55.0
           echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
           echo "NODE_PATH=$PWD/node_modules" >> "$GITHUB_ENV"
-      - name: Voice and 3D render
-        env: { TOPIC: '${{ inputs.topic }}' }
-        run: python explainer/build.py "$TOPIC"
+      - name: Plan, voice and render
+        env:
+          TOPIC: ${{ inputs.topic }}
+          PROMPT: ${{ inputs.prompt }}
+          SCRIPT_TEXT: ${{ inputs.script }}
+          EXPLAIN_STYLE: ${{ inputs.style }}
+          CHARACTER: ${{ inputs.character }}
+          LANGUAGE_CHOICE: ${{ inputs.language }}
+          VOICE: ${{ inputs.voice }}
+          LENGTH: ${{ inputs.length }}
+          BRAND: ${{ inputs.brand }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME || 'sriram547' }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          [ -n "$PROMPT$SCRIPT_TEXT$TOPIC" ] || { echo "::error::Type a topic or a script"; exit 1; }
+          if [ -n "$TOPIC" ]; then python explainer/build.py "$TOPIC"; else python explainer/build.py; fi
       - name: Save video
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash cloud/publish.sh
