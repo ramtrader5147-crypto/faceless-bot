@@ -6,6 +6,7 @@ on:
       prompt:    { description: 'Topic (AI writes and plans it)', type: string }
       script:    { description: 'Or your own script', type: string }
       style:     { description: 'Video style', type: choice, default: village, options: [village, neon, studio, desert, classroom, space, ocean, snow, blueprint, festival] }
+      render_style: { description: "Art style (3D Explainer)", type: choice, default: standard, options: [standard, cartoon, anime, pixel, clay, comic, sketch, neonglow, lowpoly, retro, noir] }
       character: { description: 'Character', type: choice, default: man, options: [man, woman, kid, business, farmer, teacher, toonboy, toongirl, chibi, superhero, astronaut, doctor, grandpa, grandma, alien, panda, cat, robot, goldrobot] }
       language:  { description: 'Language', type: choice, default: telugu, options: [telugu, english, hindi, tamil, kannada, malayalam, marathi, bengali, spanish, french] }
       voice:     { description: 'Voice', type: choice, default: male, options: [male, female, clone] }
@@ -40,6 +41,7 @@ jobs:
           SCRIPT_TEXT: ${{ inputs.script }}
           EXPLAIN_STYLE: ${{ inputs.style }}
           CHARACTER: ${{ inputs.character }}
+          RENDER_STYLE: ${{ inputs.render_style }}
           LANGUAGE_CHOICE: ${{ inputs.language }}
           VOICE: ${{ inputs.voice }}
           LENGTH: ${{ inputs.length }}

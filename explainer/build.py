@@ -42,7 +42,7 @@ def main():
         by = 'explainer, ' + ai; S['voice'] = env('VOICE')
     names = VOICES[language]
     if env('VOICE') in ('male', 'female', 'auto'): os.environ['VOICE'] = names[env('VOICE') == 'female']; S.pop('voice', None)
-    S.update(language=language, style=env('EXPLAIN_STYLE', 'village'), character=env('CHARACTER', 'man'), brand=env('BRAND', S.get('brand') or 'Promptioo')[:14])
+    S.update(language=language, style=env('EXPLAIN_STYLE', 'village'), character=env('CHARACTER', 'man'), render=env('RENDER_STYLE', 'standard'), brand=env('BRAND', S.get('brand') or 'Promptioo')[:14])
     if env('VOICE') == 'clone': S['voice'] = 'clone'
     elif S.get('voice') not in names: S['voice'] = env('VOICE') if env('VOICE') in names or (language == 'english' and re.fullmatch(r'[ab][fm]_[a-z]+', env('VOICE'))) else names[0]
     work = os.path.join(ROOT, 'work', 'explainer-' + (topic or 'new')); os.makedirs(work, exist_ok=True)

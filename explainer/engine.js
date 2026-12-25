@@ -2,6 +2,7 @@
 // labels pinned to objects, info cards and word-highlighted captions. draw(t) is a pure function of time.
 import * as THREE from './vendor/three.module.min.js';
 import { BUILDERS } from './sets.js';
+import { ART, dress, paint } from './art.js';
 
 const W = 1080, H = 1920, GAP = 26;
 const out = document.getElementById('out'), g = out.getContext('2d');
@@ -21,7 +22,7 @@ const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 400);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 300), new THREE.MeshLambertMaterial({ color: 0x8CC65A }));
 ground.rotation.x = -Math.PI / 2; ground.position.set(120, -0.02, 0); ground.receiveShadow = true; scene.add(ground);
 
-let S, stations = [];
+let S, stations = [], art = ART.standard;
 // ten looks: sky gradient, ground, light, accent and dark card colour
 const STYLES = {
   village:   { sky: ['#5FAEE3', '#CBE8F6', '#F6E7CF'], ground: 0x8CC65A, sun: 2.0, hemi: 1.5, acc: '#FFD43B', dark: '#172033' },
@@ -96,7 +97,7 @@ window.draw = (t) => {
   camera.position.copy(pos); camera.lookAt(look);
   sun.position.set(look.x - 8, 16, 10); sun.target.position.set(look.x, 0, 0);
   renderer.render(scene, camera);
-  g.drawImage(renderer.domElement, 0, 0);
+  paint(g, renderer.domElement, art, t);
   drawLabels(st, lt); drawCard(sc.card, i, lt); if (sc.line) drawCaption(sc.line, t); brand();
   card(0, 0, W * t / S.duration, 12, LOOKS_.acc, 0);
 };
@@ -105,12 +106,16 @@ window.frame = (t) => { window.draw(t); return out.toDataURL('image/jpeg', 0.92)
 (async () => {
   try {
     S = await (await fetch('storyboard.json', { cache: 'no-store' })).json();
+    art = ART[S.render] || ART.standard;
     LOOKS_ = STYLES[S.style] || STYLES.village;
+    if (art.night) LOOKS_ = { ...LOOKS_, sky: STYLES.neon.sky, ground: STYLES.neon.ground, acc: STYLES.neon.acc, dark: STYLES.neon.dark };
+    sun.shadow.normalBias = 0.04;
     { const c = sky.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 512); LOOKS_.sky.forEach((col, i) => gr.addColorStop(i / 2, col)); c.fillStyle = gr; c.fillRect(0, 0, 4, 512); scene.background.needsUpdate = true; }
     ground.material.color.setHex(LOOKS_.ground); sun.intensity = LOOKS_.sun; hemi.intensity = LOOKS_.hemi;
     await document.fonts.load('900 60px Inter'); await document.fonts.load('900 60px "Noto Sans Telugu"', 'తె');
     stations = S.scenes.map((sc, i) => { const group = new THREE.Group(); group.position.x = i * GAP; scene.add(group);
       const made = (BUILDERS[sc.set] || BUILDERS.presenter)(THREE, group, sc, { style: S.style, character: S.character }); return { dist: 23, height: 7.4, look: 3.1, ...made, group, origin: group.position }; });
+    dress(THREE, scene, [...stations.map((s) => s.group), ground], art);
     window.ready = true;
   } catch (e) { window.bootError = String(e.stack || e); }
 })();
